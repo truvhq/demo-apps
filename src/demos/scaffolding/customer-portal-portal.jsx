@@ -28,20 +28,24 @@ import '../customer-portal.css';
 // only choice a prospect makes is how Truv's verification shows up in it, in plain terms.
 export const VARIANTS = [
   {
-    id: 'inline', display: 'inline',
+    id: 'inline', display: 'inline', theme: 'green',
+    agency: { name: 'State Benefits', dept: 'Department of Human Services', official: 'An official State benefits application', title: 'Apply for benefits' },
     name: 'Render Truv inline in your app',
     tag: 'Seamless',
     desc: "Truv's order page renders right inside the application's income step. The applicant never leaves your portal, and the panel grows to fit.",
     points: ['Mounts into the step on arrival', 'Feels native to your portal', 'Best for a seamless in-app flow'],
   },
   {
-    id: 'button', display: 'dialog',
+    id: 'button', display: 'dialog', theme: 'blue',
+    agency: { name: 'HealthReach', dept: 'State Health Coverage Marketplace', official: 'An official State health coverage application', title: 'Apply for coverage' },
     name: 'Open Truv with a button',
     tag: 'Matches your UI',
     desc: 'A button in your portal opens Truv in a dialog over the page, matching the modals and popups your own UI already uses.',
     points: ['The applicant clicks a button to open Truv', 'Opens as a dialog over your portal', 'Best when your UI is built around buttons and modals'],
   },
 ];
+// Fallback identity so a resumed/legacy app without one still renders.
+const DEFAULT_AGENCY = VARIANTS[0].agency;
 export const variantFor = (display) => VARIANTS.find(v => v.display === display) || VARIANTS[0];
 
 // --- Remembered choice ---
@@ -136,11 +140,14 @@ function ago(iso) {
 }
 
 export function newApplication({ display }) {
+  const v = variantFor(display);
   return {
     caseNumber: String(Math.floor(10000000 + Math.random() * 89999999)),
     clientId: 'CL' + Math.floor(100000000 + Math.random() * 899999999),
     // The portal is always the stepped layout now; only the Truv display varies.
-    layout: 'slide', display,
+    // Each variant also carries a distinct client identity (name, palette) so the two
+    // read as different agencies' portals.
+    layout: 'slide', display, theme: v.theme, agency: v.agency,
     answers: { job: null, account: null },
     programs: [],
     // Sandbox example values, not a real person.
@@ -202,10 +209,11 @@ export function CPStartScreen({ onStart, onResume, showDetails, setShowDetails, 
         <h2 class="cpp-sect">Choose how Truv appears in your portal</h2>
         <div class="cpp-vgrid">
           {VARIANTS.map(v => (
-            <button type="button" key={v.id} class={`cpp-variant${display === v.display ? ' is-on' : ''}`} onClick={() => setDisplay(v.display)} aria-pressed={display === v.display}>
+            <button type="button" key={v.id} data-theme={v.theme} class={`cpp-variant${display === v.display ? ' is-on' : ''}`} onClick={() => setDisplay(v.display)} aria-pressed={display === v.display}>
               <VariantThumb id={v.id} />
               <span class="cpp-vtag">{v.tag}</span>
               <span class="cpp-vname">{v.name}</span>
+              <span class="cpp-vagency">Styled as <strong>{v.agency.name}</strong> · {v.agency.dept}</span>
               <span class="cpp-vdesc">{v.desc}</span>
               <ul>{v.points.map(p => <li key={p}>{p}</li>)}</ul>
             </button>
@@ -331,7 +339,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // states (Rule 4): blocked, deferred (link sent or manual entry), verified (COMPLETED).
   const f = app.form;
   const handoff = app.handoff || null;
-  const deferred = !app.verified && (!!handoff || !!app.manual?.amount);
+  const deferred = !app.verified && (!!handoff || !!app.manual?.amount || !!app.manual?.doc);
   const done = [
     app.programs.length > 0,
     !!(f.first_name.trim() && f.last_name.trim() && /\S+@\S+/.test(f.email)),
@@ -351,7 +359,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // (app.dialogOpened), so Truv matches a host UI whose own buttons open things (IMP-371).
   // While the verification is handed to the phone the embed is swapped for the waiting
   // screen; "Do it here instead" mounts the phone order here.
-  const shouldMount = !away && atIncome && route && !nothing && !app.verified
+  const shouldMount = !away && !manualOpen && atIncome && route && !nothing && !app.verified
     && (!handoff || handoff.here) && (inline || app.dialogOpened);
 
   // Close any open widget when the portal unmounts.
@@ -552,6 +560,21 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // Rule 9 edit affordance: a finished order is not reopened; start a new one for the same person.
   function editIncome() { closeBridge(); setConnected(false); setHandoffStatus(null); patch({ verified: false, orderId: null, handoff: null, manual: null, dialogClosed: false }); }
 
+  // Rule 4, manual fallback: close the live widget and show the manual-entry form (fields
+  // follow the applicant's job/bank answers). manualOpen is in shouldMount, so opening the
+  // form tears the embed down and closing it mounts again.
+  function openManual() { setSendOpen(false); setSigningIn(false); setStepMsg(''); setManualOpen(true); }
+  // "Connect my accounts instead" from the manual form: reinitialize THE SAME order (same
+  // bridge_token, no new order) by closing the form and letting the mount effect reopen it.
+  function connectInstead() { setManualOpen(false); patch({ dialogOpened: true, dialogClosed: false }); }
+  // Keep what was typed and move on; a filled pay amount or an attached document counts as
+  // "deferred" (done for this step), the same as handing off to the phone.
+  function useManual() {
+    const m = app.manual || {};
+    if (!String(m.amount || '').trim() && !m.doc) { setStepMsg('Enter your pay amount, attach a document, or connect your accounts instead.'); return; }
+    setManualOpen(false); setStepMsg('');
+  }
+
   function goto(step) { if (app.step === 2 && step !== 2) closeBridge(); patch({ step, dialogClosed: false }); }
   // One save path: keep the draft, then say so and offer both ways back.
   function save() { if (busy) return; closeBridge(); saveCase(app); setAway(true); }
@@ -565,7 +588,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
 
   if (away) {
     return (
-      <div class="cpp-portal"><div class="cpp-away">
+      <div class="cpp-portal" data-theme={app.theme}><div class="cpp-away">
         <h2>Application saved</h2>
         <p>Case <strong>{app.caseNumber}</strong> is saved as a draft. You stopped at <strong>{STEP_TITLES[app.step]}</strong>{app.orderId && !app.verified ? ', with one verification still waiting' : ''}.</p>
         <button type="button" class="cpp-btn" onClick={comeBack}>Continue my application</button>
@@ -594,6 +617,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     </fieldset>
   );
   const setManual = (k) => (e) => patch({ manual: { ...(app.manual || {}), [k]: e.currentTarget.value } });
+  const m = app.manual || {};
+  const wantsIncome = route?.products.includes('income');
+  const wantsAssets = route?.products.includes('assets');
 
   const bodies = [
     <div class="cpp-programs">
@@ -628,7 +654,53 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         </div>
       )}
       {route && !nothing && !app.verified && (<>
-        {handoff && !handoff.here ? (
+        {manualOpen ? (
+          // Manual fallback: the embed is torn down; enter income by hand, attach a document,
+          // or jump back to connecting (which reopens the same order).
+          <div class="cpp-manual">
+            <div class="cpp-manual-head">
+              <h3>Enter your income manually</h3>
+              <p class="cpp-muted">Based on your answers. A caseworker reviews what you enter if you don't connect.</p>
+            </div>
+            {wantsIncome && (
+              <div class="cpp-manual-sect">
+                <h4>Employment &amp; income</h4>
+                <div class="cpp-fields">
+                  <label class="cpp-field"><span>Employer</span><input value={m.employer || ''} onInput={setManual('employer')} placeholder="e.g. Home Depot" /></label>
+                  <label class="cpp-field"><span>Job title</span><input value={m.title || ''} onInput={setManual('title')} placeholder="e.g. Sales Associate" /></label>
+                  <label class="cpp-field"><span>Employment status</span>
+                    <select value={m.status || ''} onChange={setManual('status')}>
+                      <option value="">Select…</option><option>Full-time</option><option>Part-time</option><option>Self-employed</option><option>Seasonal</option>
+                    </select></label>
+                  <label class="cpp-field"><span>Pay frequency</span>
+                    <select value={m.frequency || ''} onChange={setManual('frequency')}>
+                      <option value="">Select…</option><option>Weekly</option><option>Every two weeks</option><option>Twice a month</option><option>Monthly</option>
+                    </select></label>
+                  <label class="cpp-field"><span>Gross monthly pay</span><input inputmode="decimal" value={m.amount || ''} onInput={setManual('amount')} placeholder="$ per month" /></label>
+                  <label class="cpp-field"><span>Started</span><input type="month" value={m.startDate || ''} onInput={setManual('startDate')} /></label>
+                </div>
+              </div>
+            )}
+            {wantsAssets && (
+              <div class="cpp-manual-sect">
+                <h4>Bank account</h4>
+                <div class="cpp-fields">
+                  <label class="cpp-field"><span>Bank name</span><input value={m.bankName || ''} onInput={setManual('bankName')} placeholder="e.g. Chase" /></label>
+                  <label class="cpp-field"><span>Current balance</span><input inputmode="decimal" value={m.balance || ''} onInput={setManual('balance')} placeholder="$" /></label>
+                </div>
+              </div>
+            )}
+            <label class="cpp-doc-drop">
+              <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e => { const n = e.currentTarget.files?.[0]?.name; if (n) patch({ manual: { ...(app.manual || {}), doc: n } }); }} />
+              <span>{m.doc ? `✓ Attached: ${m.doc}` : 'Or upload a pay stub, W-2, or bank statement (PDF or image)'}</span>
+            </label>
+            <div class="cpp-manual-foot">
+              <button type="button" class="cpp-btn" onClick={connectInstead}>Connect my accounts instead</button>
+              <button type="button" class="cpp-btn-ghost" onClick={useManual}>Use this information</button>
+            </div>
+            <p class="cpp-muted">Connecting takes about a minute and is read-only. Truv never sees your password, and you can disconnect anytime.</p>
+          </div>
+        ) : handoff && !handoff.here ? (
           // Waiting screen: the verification is on the applicant's phone.
           <div class="cpp-phone">
             <h3>Check your phone</h3>
@@ -644,40 +716,48 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
             {handoff.shareUrl && (
               <p class="cpp-sharelink">Their secure link: <a href={handoff.shareUrl} target="_blank" rel="noreferrer">{handoff.shareUrl}</a> <span class="cpp-muted">(real Truv page, resumes this order)</span></p>
             )}
-            <button type="button" class="cpp-link" onClick={() => patch({ handoff: { ...handoff, here: true }, dialogClosed: false })}>Do it here instead</button>
-          </div>
-        ) : inline
-          ? <div ref={inlineRef} class="cpp-inline-body" data-loading={busy && !bridgeOpen ? 'true' : undefined} />
-          : !bridgeOpen && (
-            <div class="cpp-dialog-closed">
-              {busy ? (
-                <p class="cpp-muted">Opening your verification…</p>
-              ) : !app.dialogOpened ? (
-                <>
-                  <p>Verify your income with Truv. It opens in a secure window over this page, the way the rest of this portal opens things.</p>
-                  <button type="button" class="cpp-btn" onClick={() => patch({ dialogOpened: true, dialogClosed: false })}>Verify my income</button>
-                </>
-              ) : (
-                <>
-                  <p class="cpp-muted">You closed the verification before finishing. Reopen it, or finish on your phone below.</p>
-                  <button type="button" class="cpp-btn" onClick={() => patch({ dialogClosed: false })}>Reopen verification</button>
-                </>
-              )}
+            <div class="cpp-escapes">
+              <button type="button" class="cpp-link" onClick={() => patch({ handoff: { ...handoff, here: true }, dialogClosed: false })}>Do it here instead</button>
+              <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
             </div>
-          )}
-        {/* Rule 4: one row directly beneath the embed - manual entry as a text link, and a
-            secondary button that hands the verification to the applicant's phone. */}
-        {(app.orderId || handoff) && (
-          <div class="cpp-escapes">
-            {!connected && !(handoff && !handoff.here) && <button type="button" class="cpp-link" onClick={() => setManualOpen(o => !o)}>Enter income manually</button>}
-            {!(handoff && !handoff.here) && (
-              <button type="button" class="cpp-btn-ghost" onClick={openSend} disabled={busy || signingIn || sendOpen}
-                title={signingIn ? 'Finish or close the sign-in first' : undefined}>
-                {handoff ? 'Continue on my phone' : 'Email or text me this link'}</button>
+          </div>
+        ) : inline ? (
+          <>
+            <div ref={inlineRef} class="cpp-inline-body" data-loading={busy && !bridgeOpen ? 'true' : undefined} />
+            {app.orderId && (
+              <div class="cpp-escapes">
+                {!connected && <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>}
+                <button type="button" class="cpp-btn-ghost" onClick={openSend} disabled={busy || signingIn || sendOpen}
+                  title={signingIn ? 'Finish or close the sign-in first' : undefined}>Email or text me this link</button>
+              </div>
+            )}
+          </>
+        ) : !bridgeOpen && (
+          // Dialog display: button-triggered, with a proactive chooser once it has been closed.
+          <div class="cpp-dialog-closed">
+            {busy ? (
+              <p class="cpp-muted">Opening your verification…</p>
+            ) : !app.dialogOpened ? (
+              <>
+                <p>Verify your income with Truv. It opens in a secure window over this page, the way the rest of this portal opens things.</p>
+                <div class="cpp-chooser">
+                  <button type="button" class="cpp-btn" onClick={() => patch({ dialogOpened: true, dialogClosed: false })}>Verify my income</button>
+                  <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p><strong>You closed Truv before finishing.</strong> Pick up where you left off:</p>
+                <div class="cpp-chooser">
+                  <button type="button" class="cpp-btn" onClick={() => patch({ dialogClosed: false })}>Reopen verification</button>
+                  <button type="button" class="cpp-btn-ghost" onClick={openSend} disabled={busy || signingIn}>Finish on my phone</button>
+                  <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
+                </div>
+              </>
             )}
           </div>
         )}
-        {signingIn && <p class="cpp-muted">Finish or close the sign-in first to send the link to your phone.</p>}
+        {signingIn && !manualOpen && <p class="cpp-muted">Finish or close the sign-in first to send the link to your phone.</p>}
         {sendOpen && !handoff && (
           <div class="cpp-send">
             <p>Where should we send the link?</p>
@@ -720,13 +800,14 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       <button type="button" class="cpp-link cpp-danger" onClick={startOver}>Start over</button>
     </div>
   );
+  const agency = app.agency || DEFAULT_AGENCY;
   const header = (
     <header class="cpp-masthead">
-      <div class="cpp-govbar"><div class="cpp-wrap">An official State benefits application · <span class="cpp-lock">Secure &amp; private</span></div></div>
+      <div class="cpp-govbar"><div class="cpp-wrap">{agency.official} · <span class="cpp-lock">Secure &amp; private</span></div></div>
       <div class="cpp-agency"><div class="cpp-wrap cpp-agency-row">
         <div class="cpp-brand">
           <StateSeal />
-          <span class="cpp-brand-txt"><strong>State Benefits</strong><small>Department of Human Services</small></span>
+          <span class="cpp-brand-txt"><strong>{agency.name}</strong><small>{agency.dept}</small></span>
         </div>
         <nav class="cpp-util" aria-label="Utility">
           <span>Español</span><span>Help</span>
@@ -737,13 +818,13 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   );
   const titleBar = (
     <div class="cpp-titlebar"><div class="cpp-wrap">
-      <h1>Apply for benefits</h1>
+      <h1>{agency.title}</h1>
       <div class="cpp-case"><span>Case number</span><strong>{app.caseNumber}</strong><small>Keep this number. You need it to come back to your application.</small></div>
     </div></div>
   );
   const footer = (
     <footer class="cpp-portal-foot"><div class="cpp-wrap cpp-foot-grid">
-      <div class="cpp-foot-brand"><strong>State Benefits</strong><p>Department of Human Services. Demo environment, not affiliated with any state agency.</p></div>
+      <div class="cpp-foot-brand"><strong>{agency.name}</strong><p>{agency.dept}. Demo environment, not affiliated with any state agency.</p></div>
       <nav class="cpp-foot-links" aria-label="Footer"><span>Privacy &amp; Security</span><span>Accessibility</span><span>Nondiscrimination</span><span>Contact us</span></nav>
       <div class="cpp-foot-stamp">Income verification by Truv · Environment: DEMO · Build CP-R1.0-DEMO</div>
     </div></footer>
@@ -763,7 +844,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const i = app.step;
   const blocked = i < 3 && !done[i] ? why[i] : null;
   return (
-    <div class="cpp-portal">{header}{titleBar}
+    <div class="cpp-portal" data-theme={app.theme}>{header}{titleBar}
       <ol class="cpp-stepbar cpp-wrap">{STEP_TITLES.map((t, j) => <li key={t} class={j === i ? 'is-current' : status(j) === 'done' ? 'is-done' : ''}><span>Step {j + 1}</span>{t}</li>)}</ol>
       <div class="cpp-slide-grid cpp-wrap">
       <section class="cpp-section cpp-slide">

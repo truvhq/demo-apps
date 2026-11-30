@@ -20,6 +20,20 @@
   font-family: var(--cp-font);
 }
 
+/* Second client identity: a blue health-coverage marketplace (vs the green benefits dept).
+   Only the palette tokens change; the masthead/buttons/footer/accents all re-color. */
+.cpp-portal[data-theme="blue"] {
+  --cp-head: #0b3b6f;
+  --cp-govbar: #072a52;
+  --cp-green: #1a6db0;
+  --cp-green-hover: #145890;
+  --cp-gold: #e0a52e;
+  --cp-page: #f1f6fb;
+}
+.cpp-portal[data-theme="blue"] .cpp-case,
+.cpp-portal[data-theme="blue"] .cpp-result { background: #e8f1fa; }
+.cpp-portal[data-theme="blue"] .cpp-vtag { background: #e8f1fa; }
+
 /* ---------- Start screen ---------- */
 .cpp-start { min-height: 100%; background: var(--cp-page); padding: 44px 24px 72px; overflow-y: auto; }
 .cpp-card { max-width: 920px; margin: 0 auto; color: var(--cp-ink); }
@@ -36,8 +50,16 @@
 .cpp-variant.is-on::after { content: '✓ Selected'; position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 700; color: var(--cp-green); }
 .cpp-vtag { align-self: flex-start; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cp-green); background: #e8f2ec; border-radius: 4px; padding: 2px 8px; margin-top: 4px; }
 .cpp-vname { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
-.cpp-vdesc { font-size: 13.5px; color: var(--cp-mute); line-height: 1.5; }
+.cpp-vagency { font-size: 12px; color: var(--cp-mute); }
+.cpp-vagency strong { color: var(--cp-ink); font-weight: 700; }
+.cpp-vdesc { font-size: 13.5px; color: var(--cp-mute); line-height: 1.5; margin-top: 2px; }
 .cpp-variant ul { margin: 8px 0 0 18px; padding: 0; font-size: 13px; color: var(--cp-mute); list-style: disc; line-height: 1.5; }
+/* Each card previews its portal's accent so the two read as different clients. */
+.cpp-variant[data-theme="blue"] { --cp-green: #1a6db0; --cp-green-hover: #145890; }
+.cpp-variant[data-theme="blue"] .cpp-vtag { color: #1a6db0; background: #e8f1fa; }
+.cpp-variant[data-theme="blue"] .cpp-vt-truv { fill: #d7e8f6; stroke: #1a6db0; }
+.cpp-variant[data-theme="blue"] .cpp-vt-truvline, .cpp-variant[data-theme="blue"] .cpp-vt-btn { fill: #1a6db0; }
+.cpp-variant[data-theme="blue"] .cpp-vt-dialog { stroke: #1a6db0; }
 
 /* Variant thumbnail (inline SVG wireframe). */
 .cpp-vthumb { width: 100%; height: auto; display: block; border-radius: 8px; background: #eef2f0; border: 1px solid var(--cp-border); }
@@ -185,6 +207,19 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-parts li:last-child { border-bottom: 0; }
 .cpp-sharelink { font-size: 12.5px; color: var(--cp-mute); word-break: break-all; margin: 0; }
 .cpp-sharelink a { color: var(--cp-green); }
+
+/* Manual-entry fallback form */
+.cpp-manual { display: flex; flex-direction: column; gap: 18px; }
+.cpp-manual-head h3 { font-size: 20px; font-weight: 800; margin: 0 0 4px; }
+.cpp-manual-head p { margin: 0; }
+.cpp-manual-sect h4 { font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--cp-mute); margin: 0 0 10px; }
+.cpp-field select { border: 1px solid #b4c3bb; border-radius: 4px; padding: 10px 11px; font-size: 14px; font-weight: 400; font-family: var(--cp-font); background: #fff; }
+.cpp-field select:focus { outline: 2px solid rgba(11,107,71,.3); border-color: var(--cp-green); }
+.cpp-doc-drop { display: flex; align-items: center; gap: 12px; border: 1.5px dashed #b4c3bb; border-radius: 8px; padding: 14px 16px; cursor: pointer; font-size: 13.5px; color: var(--cp-mute); background: #fbfdfc; }
+.cpp-doc-drop:hover { border-color: var(--cp-green); }
+.cpp-doc-drop input[type="file"] { flex: none; max-width: 190px; }
+.cpp-manual-foot { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.cpp-chooser { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- Narrow (phone frame drives width, not the window) ---------- */
 @container (max-width: 640px) {
