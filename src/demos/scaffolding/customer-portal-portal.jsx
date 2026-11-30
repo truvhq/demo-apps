@@ -391,7 +391,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const [stepMsg, setStepMsg] = useState('');
   const bridgeRef = useRef(null);
   const inlineRef = useRef(null);
-  const finishLaterRef = useRef(null);
+  const backCleanupRef = useRef(null);
   const scrollYRef = useRef(0);
   const mounting = useRef(false);
   const inline = app.display === 'inline';
@@ -443,20 +443,6 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
 
   // Close any open widget when the portal unmounts.
   useEffect(() => () => { try { bridgeRef.current?.close(); } catch {} }, []);
-
-  // Truv's dialog is a modal <dialog> in the browser top layer, so no z-index can sit over it.
-  // The "Finish later" escape is a popover: shown AFTER the dialog is promoted, it stacks above
-  // it in the same top layer. The dialog can appear a beat after open(), so re-assert a few
-  // times (hide+show in one task is flicker-free) to stay on top.
-  useEffect(() => {
-    const el = finishLaterRef.current;
-    if (!el) return;
-    if (!(bridgeOpen && !inline)) { try { el.hidePopover(); } catch { /* not open */ } return; }
-    const show = () => { try { el.hidePopover(); } catch { /* not open */ } try { el.showPopover(); } catch { /* unsupported */ } };
-    show();
-    const ts = [200, 600, 1400, 2600].map(ms => win.setTimeout?.(show, ms)).filter(Boolean);
-    return () => { ts.forEach(t => win.clearTimeout?.(t)); try { el.hidePopover(); } catch { /* not open */ } };
-  }, [bridgeOpen, inline]);
 
   // When the dialog closes, the browser restores scroll to where the modal opened (the top) and
   // moves focus, both of which jump the page. Put the applicant back on the income step after the
@@ -576,6 +562,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         setSigningIn(false);
         if (!inline) patch({ dialogClosed: true });
         if (container) container.innerHTML = '';
+        backCleanupRef.current?.(); backCleanupRef.current = null;
       },
     });
     bridgeRef.current = b;
@@ -592,12 +579,57 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       restore();
       win.requestAnimationFrame?.(restore);
       win.setTimeout?.(restore, 80);
+      // Truv's own close is hidden by the template, so add a "Finish later" control over the
+      // dialog, like renewals-refresh (appended INTO the top-layer <dialog> so it is clickable).
+      backCleanupRef.current?.(); backCleanupRef.current = null;
+      attachBack();
     }
+  }
+
+  // Put a clickable "Finish later" control over Truv's modal dialog. The dialog is in the browser
+  // top layer, so a control is only clickable over it when it is appended INTO the dialog element
+  // (the renewals-refresh pattern). It sits in the free space above the Truv card; clicking it
+  // closes the widget and hands the rest to the applicant's phone (email/text), same order.
+  function attachBack(tries = 0) {
+    const d = win.document;
+    const dialog = d.querySelector('dialog.truv-dialog-root-element');
+    if (!dialog) {
+      if (tries >= 25) return;
+      const t = win.setTimeout(() => attachBack(tries + 1), 60);
+      backCleanupRef.current = () => win.clearTimeout(t);
+      return;
+    }
+    const back = d.createElement('button');
+    back.type = 'button';
+    back.textContent = '← Finish later';
+    back.setAttribute('data-bridge-back', '');
+    back.style.cssText = 'position:fixed;z-index:2;border:0;border-radius:999px;background:#fff;color:#0b3b6f;'
+      + 'font-family:inherit;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 2px 10px rgba(7,20,40,.3)';
+    back.addEventListener('click', finishLater);
+    dialog.appendChild(back);
+    const place = () => {
+      const frame = dialog.querySelector('iframe');
+      if (!frame) return;
+      const card = frame.getBoundingClientRect();
+      const look = (compact) => { back.style.padding = compact ? '4px 12px' : '7px 16px'; back.style.fontSize = compact ? '12px' : '13px'; return back.getBoundingClientRect(); };
+      const gap = 12;
+      let { width, height } = look(false);
+      if (card.top >= height + 2 * gap) { back.style.top = `${(card.top - height) / 2}px`; back.style.left = `${card.left + (card.width - width) / 2}px`; }
+      else if (card.left >= width + 2 * gap) { back.style.top = `${gap}px`; back.style.left = `${gap}px`; }
+      else { ({ width } = look(true)); back.style.top = '6px'; back.style.left = `${card.left + (card.width - width) / 2}px`; }
+    };
+    place();
+    const frame = dialog.querySelector('iframe');
+    const watcher = frame && typeof win.ResizeObserver !== 'undefined' ? new win.ResizeObserver(place) : null;
+    watcher?.observe(frame);
+    win.addEventListener('resize', place);
+    backCleanupRef.current = () => { try { watcher?.disconnect(); } catch { /* ignore */ } win.removeEventListener('resize', place); back.remove(); };
   }
 
   function closeBridge() {
     const b = bridgeRef.current;
     bridgeRef.current = null;
+    backCleanupRef.current?.(); backCleanupRef.current = null;
     try { b?.close(); } catch {}
     setBridgeOpen(false);
     if (inlineRef.current) inlineRef.current.innerHTML = '';
@@ -1076,15 +1108,6 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         </div></div>
         {footer}
         {sheetEl}
-        {bridgeOpen && !inline && (
-          // Shown over the open Truv dialog (a top-layer popover, promoted by the effect above):
-          // a way out that keeps the applicant's progress by handing the rest off to their phone
-          // (email/text) instead of just closing. Truv's own close is hidden by the template.
-          <div class="cpp-finishlater" popover="manual" ref={finishLaterRef}>
-            <span class="cpp-finishlater-txt">Finish later</span>
-            <button type="button" class="cpp-finishlater-x" aria-label="Finish later, send me a link" onClick={finishLater}>✕</button>
-          </div>
-        )}
       </div>
     );
   }
