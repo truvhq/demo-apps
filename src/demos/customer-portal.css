@@ -310,3 +310,57 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-sheet-chips span { font-size: 12px; border: 1px solid var(--cp-border); border-radius: 999px; padding: 3px 10px; color: var(--cp-mute); }
 
 @media (max-width: 560px) { .cpp-quickbar { grid-template-columns: 1fr; } }
+
+/* ---------- Hero + scrolling single-page layout (button variant: HealthReach) ----------
+   A marketplace reads as a hero landing page you scroll through, not a tight step wizard.
+   The whole application lives on one page; later sections lock until the earlier ones finish. */
+.cpp-hero { background: linear-gradient(155deg, var(--cp-govbar), var(--cp-head) 72%); color: #fff; }
+.cpp-hero-inner { display: grid; grid-template-columns: 1.5fr 1fr; gap: 36px; align-items: center; padding: 48px 0 56px; }
+.cpp-hero-badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 5px 12px; margin-bottom: 16px; }
+.cpp-hero-copy h1 { font-family: var(--cp-font); font-size: 40px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; margin: 0 0 14px; color: #fff; }
+.cpp-hero-sub { font-size: 17px; line-height: 1.55; color: rgba(255,255,255,.88); max-width: 520px; margin: 0 0 24px; }
+.cpp-hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+.cpp-hero-cta .cpp-btn { background: #fff; color: var(--cp-head); }
+.cpp-hero-cta .cpp-btn:hover:not(:disabled) { background: #eaf1f8; }
+.cpp-hero-cta .cpp-btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.6); }
+.cpp-hero-cta .cpp-btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,.14); }
+.cpp-hero-trust { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: rgba(255,255,255,.82); }
+.cpp-hero-trust span::before { content: '✓ '; font-weight: 700; }
+.cpp-hero-card { background: #fff; color: var(--cp-ink); border-radius: 12px; padding: 22px; box-shadow: 0 16px 40px rgba(5,18,38,.28); }
+.cpp-hero-card h3 { margin: 0 0 8px; font-family: var(--cp-font); font-size: 19px; font-weight: 700; }
+.cpp-hero-card p { font-size: 14px; color: var(--cp-mute); line-height: 1.5; margin: 0 0 14px; }
+.cpp-hero-card .cpp-btn { width: 100%; }
+.cpp-hero-card .cpp-link { display: inline-block; margin-top: 12px; }
+.cpp-hero-case { margin: 16px 0 0 !important; padding-top: 14px; border-top: 1px solid var(--cp-border); font-size: 12px !important; color: var(--cp-mute); }
+.cpp-hero-case strong { color: var(--cp-ink); }
+.cpp-btn-lg { padding: 14px 26px; font-size: 15px; border-radius: 6px; }
+
+.cpp-hiw { background: var(--cp-card); border-bottom: 1px solid var(--cp-border); }
+.cpp-hiw > .cpp-wrap { padding-top: 34px; padding-bottom: 34px; }
+.cpp-hiw h2 { font-family: var(--cp-font); font-size: 22px; font-weight: 700; color: var(--cp-ink); margin: 0 0 20px; }
+.cpp-hiw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.cpp-hiw-ic { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--cp-page); color: var(--cp-green); font-weight: 800; font-size: 16px; margin-bottom: 10px; }
+.cpp-hiw-step h4 { margin: 0 0 6px; font-size: 16px; font-weight: 700; color: var(--cp-ink); }
+.cpp-hiw-step p { margin: 0 0 8px; font-size: 14px; color: var(--cp-mute); line-height: 1.5; }
+
+.cpp-scrollpage { padding-top: 32px; padding-bottom: 40px; }
+.cpp-scroll-title { font-family: var(--cp-font); font-size: 22px; font-weight: 700; color: var(--cp-ink); margin: 0 0 18px; }
+.cpp-scard { background: var(--cp-card); border: 1px solid var(--cp-border); border-radius: 12px; padding: 24px; margin-bottom: 18px; scroll-margin-top: 16px; }
+.cpp-scard.is-locked { background: var(--cp-page); opacity: .7; }
+.cpp-scard.is-done { border-color: var(--cp-green); }
+.cpp-scard-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.cpp-scard-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cp-green); color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+.cpp-scard.is-locked .cpp-scard-num { background: #b6c2cf; }
+.cpp-scard-head h2 { margin: 0; font-family: var(--cp-font); font-size: 20px; font-weight: 700; color: var(--cp-ink); }
+.cpp-locked-msg { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--cp-mute); }
+.cpp-scard-foot { display: flex; align-items: center; gap: 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--cp-border); flex-wrap: wrap; }
+
+.cpp-sticky-actions { position: sticky; bottom: 0; background: var(--cp-card); border-top: 1px solid var(--cp-border); box-shadow: 0 -4px 14px rgba(7,20,40,.06); z-index: 20; }
+.cpp-sticky-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 12px; padding-bottom: 12px; flex-wrap: wrap; }
+.cpp-sticky-btns { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+
+@media (max-width: 680px) {
+  .cpp-hero-inner { grid-template-columns: 1fr; gap: 24px; padding: 32px 0 36px; }
+  .cpp-hero-copy h1 { font-size: 30px; }
+  .cpp-hiw-grid { grid-template-columns: 1fr; gap: 14px; }
+}

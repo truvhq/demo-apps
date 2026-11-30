@@ -393,6 +393,10 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const inlineRef = useRef(null);
   const mounting = useRef(false);
   const inline = app.display === 'inline';
+  // The button variant renders as a hero landing page with one long scrolling application
+  // (like a health-coverage marketplace); the inline variant keeps the stepped slide wizard
+  // (like a state benefits app). This is the biggest thing that makes the two look different.
+  const scroll = !inline;
   const ans = app.answers || { job: null, account: null };
   const route = routeFor(ans);
   const nothing = route && !route.products.length;
@@ -423,7 +427,10 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const why = ['Choose at least one program', 'Enter first name, last name and a valid email', 'Answer both questions, then finish verifying or use an option below it', null];
 
   // The income step is "here" when it is the current step in the stepped portal.
-  const atIncome = !lockReason(2) && app.step === 2;
+  // Slide layout: the income step is "here" only when it is the current slide. Scroll layout:
+  // every section is on the page, so income is "here" as soon as the earlier sections are done
+  // (the order still waits on route/dialogOpened below, so nothing mounts before its answers).
+  const atIncome = !lockReason(2) && (scroll || app.step === 2);
   // Inline launches as soon as the answers settle the products: the order page IS the step,
   // no button in front of it. Dialog waits for the applicant to click "Verify my income"
   // (app.dialogOpened), so Truv matches a host UI whose own buttons open things (IMP-371).
@@ -651,6 +658,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   }
 
   function goto(step) { if (app.step === 2 && step !== 2) closeBridge(); patch({ step, dialogClosed: false }); }
+  // Scroll layout: smooth-scroll to a section (by id) instead of swapping slides. The portal
+  // lives in an iframe, so resolve the document from the clicked button, not the host window.
+  const scrollToSection = (j, el) => { try { el.ownerDocument.getElementById('cp-sec-' + j)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* ignore */ } };
   // One save path: keep the draft, then say so and offer both ways back.
   function save() { if (busy) return; closeBridge(); saveCase(app); setAway(true); }
   function backToStart() { onExit(`Saved case ${app.caseNumber}. Pick it up from the saved applications below.`); }
@@ -944,6 +954,86 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       </div>
     </div>
   );
+
+  // Hero + scrolling single-page layout (button variant). Every section is on the page; later
+  // ones show a locked placeholder until the earlier ones are done, so data integrity holds.
+  if (scroll) {
+    const sec = (j) => {
+      const sLocked = !!lockReason(j);
+      return (
+        <section key={j} id={`cp-sec-${j}`} class={`cpp-scard${sLocked ? ' is-locked' : ''}${done[j] ? ' is-done' : ''}`}>
+          <div class="cpp-scard-head">
+            <span class="cpp-scard-num">{done[j] ? '✓' : j + 1}</span>
+            <h2>{STEP_TITLES[j]}</h2>
+          </div>
+          {sLocked ? (
+            <p class="cpp-locked-msg"><span class="cpp-lock-ic" aria-hidden="true">🔒</span>{lockReason(j)}.</p>
+          ) : (<>
+            {bodies[j]}
+            {j < 3 && (
+              <div class="cpp-scard-foot">
+                <button type="button" class="cpp-btn" disabled={!done[j]}
+                  onClick={(e) => { scrollToSection(j + 1, e.currentTarget); patch({ step: Math.max(app.step, j + 1) }); }}>
+                  {j === 2 && deferred ? 'Continue to review' : 'Continue'}
+                </button>
+                {j === 0 && <button type="button" class="cpp-link" onClick={() => setSheet('estimator')}>Estimate my cost</button>}
+                {j === 1 && <button type="button" class="cpp-link" onClick={() => setSheet('docs')}>What documents do I need?</button>}
+              </div>
+            )}
+          </>)}
+        </section>
+      );
+    };
+    return (
+      <div class="cpp-portal cpp-scroll" data-theme={app.theme}>
+        {header}
+        <section class="cpp-hero">
+          <div class="cpp-wrap cpp-hero-inner">
+            <div class="cpp-hero-copy">
+              <span class="cpp-hero-badge">Open enrollment is on</span>
+              <h1>{agency.title}</h1>
+              <p class="cpp-hero-sub">Find a plan that fits your budget, see if you qualify for savings, and verify your income in about a minute. Nothing to mail in.</p>
+              <div class="cpp-hero-cta">
+                <button type="button" class="cpp-btn cpp-btn-lg" onClick={(e) => scrollToSection(0, e.currentTarget)}>Start my application</button>
+                <button type="button" class="cpp-btn-ghost cpp-btn-lg" onClick={() => setSheet('plans')}>Browse plans</button>
+                <button type="button" class="cpp-btn-ghost cpp-btn-lg" onClick={() => setSheet('estimator')}>Estimate my cost</button>
+              </div>
+              <div class="cpp-hero-trust"><span>Secure &amp; private</span><span>Free to apply</span><span>Help in your language</span></div>
+            </div>
+            <aside class="cpp-hero-card">
+              <h3>Check your eligibility</h3>
+              <p>Answer a few questions to see which programs and savings you may qualify for.</p>
+              <button type="button" class="cpp-btn" onClick={(e) => scrollToSection(0, e.currentTarget)}>Check if I qualify</button>
+              <button type="button" class="cpp-link" onClick={() => setSheet('navigator')}>Or talk to a navigator</button>
+              <p class="cpp-hero-case">Case number <strong>{app.caseNumber}</strong></p>
+            </aside>
+          </div>
+        </section>
+        <section class="cpp-hiw"><div class="cpp-wrap">
+          <h2>How it works</h2>
+          <div class="cpp-hiw-grid">
+            <div class="cpp-hiw-step"><span class="cpp-hiw-ic">1</span><h4>Tell us about you</h4><p>Your household and the programs you want to apply for.</p></div>
+            <div class="cpp-hiw-step"><span class="cpp-hiw-ic">2</span><h4>Verify your income</h4><p>Connect with Truv in about a minute, or enter it by hand.</p><button type="button" class="cpp-link" onClick={() => setSheet('why-income')}>Why we ask</button></div>
+            <div class="cpp-hiw-step"><span class="cpp-hiw-ic">3</span><h4>Pick your coverage</h4><p>Compare plans and enroll in the one that fits.</p><button type="button" class="cpp-link" onClick={() => setSheet('plans')}>Compare plans</button></div>
+          </div>
+        </div></section>
+        <main class="cpp-scrollpage cpp-wrap">
+          <h2 class="cpp-scroll-title">Your application</h2>
+          {[0, 1, 2, 3].map(sec)}
+        </main>
+        <div class="cpp-sticky-actions"><div class="cpp-wrap cpp-sticky-inner">
+          <span class="cpp-muted">Case {app.caseNumber}</span>
+          <div class="cpp-sticky-btns">
+            <button type="button" class="cpp-link" onClick={() => setSheet('help')}>Need help?</button>
+            <button type="button" class="cpp-link" onClick={save} disabled={busy}>Save and finish later</button>
+            <button type="button" class="cpp-link cpp-danger" onClick={startOver}>Start over</button>
+          </div>
+        </div></div>
+        {footer}
+        {sheetEl}
+      </div>
+    );
+  }
 
   // Stepped (wizard) layout - the one state benefits apps actually ship.
   const i = app.step;
