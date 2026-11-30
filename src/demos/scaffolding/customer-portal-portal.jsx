@@ -385,6 +385,8 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const [sendOpen, setSendOpen] = useState(false);
   // Button variant: which in-portal overlay (help, chat, plans, ...) is open, if any.
   const [sheet, setSheet] = useState(null);
+  // Dialog variant: the "finish on another device" popup (shown after backing out of the bridge).
+  const [handoffModal, setHandoffModal] = useState(false);
   const [sendVia, setSendVia] = useState('email');
   const [sendTo, setSendTo] = useState('');
   const [handoffStatus, setHandoffStatus] = useState(null);
@@ -633,6 +635,10 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     try { b?.close(); } catch {}
     setBridgeOpen(false);
     if (inlineRef.current) inlineRef.current.innerHTML = '';
+    // onClose only fires when Truv closes the dialog itself, not on a programmatic close like this
+    // one, so mark it closed here. That keeps the dialog variant's state consistent: toggling
+    // dialogClosed back to false (Reopen verification, Connect instead) then remounts the order.
+    if (!inline) patch({ dialogClosed: true });
     // Scroll is put back by the effect on bridgeOpen (below), after the close re-render commits.
   }
 
@@ -643,9 +649,12 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     setSendVia(f.email ? 'email' : 'phone');
     setSendTo(f.email || f.phone || '');
   }
-  // "Finish later" from inside the open dialog: close the widget and drop straight into the
-  // email/text handoff, so the applicant can continue on their phone (same order).
-  function finishLater() { closeBridge(); openSend(); }
+  // The "finish on another device" popup (dialog variant): a modal, styled like the bridge, that
+  // offers the email/text handoff. Separate from the inline variant's in-step send panel.
+  function openHandoffModal() { setSendOpen(false); setManualOpen(false); setStepMsg(''); setSendVia(f.email ? 'email' : 'phone'); setSendTo(f.email || f.phone || ''); setHandoffModal(true); }
+  function closeHandoffModal() { setHandoffModal(false); setStepMsg(''); }
+  // "Finish later" from inside the open dialog: close the widget and open the handoff popup.
+  function finishLater() { closeBridge(); openHandoffModal(); }
   async function readOrder(id) {
     const r = await fetch(`${API_BASE}/api/orders/${encodeURIComponent(id)}`);
     const data = await r.json();
@@ -682,7 +691,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       const data = await r.json();
       if (!r.ok) throw new Error('We could not send the link. Try again.');
       onOrder(data, plan.phoneProducts);
-      setSendOpen(false); setHandoffStatus(null);
+      setSendOpen(false); setHandoffModal(false); setHandoffStatus(null);
       patch({
         orderId: plan.cancelDesk ? null : app.orderId,
         handoff: { orderId: data.order_id, products: plan.phoneProducts, doneHere: done, to, via: sendVia, here: false, shareUrl: data.share_url || null },
@@ -902,7 +911,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
               </div>
             )}
           </>
-        ) : !bridgeOpen && !sendOpen && (
+        ) : !bridgeOpen && (
           // Dialog display: button-triggered, with a proactive chooser once it has been closed.
           <div class="cpp-dialog-closed">
             {busy ? (
@@ -921,7 +930,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
                 <p><strong>You closed Truv before finishing.</strong> Pick up where you left off:</p>
                 <div class="cpp-chooser">
                   <button type="button" class="cpp-btn" onClick={() => patch({ dialogClosed: false })}>Reopen verification</button>
-                  <button type="button" class="cpp-btn-ghost" onClick={openSend} disabled={busy || signingIn}>Finish on my phone</button>
+                  <button type="button" class="cpp-btn-ghost" onClick={openHandoffModal} disabled={busy || signingIn}>Finish on another device</button>
                   <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
                 </div>
               </>
@@ -1108,6 +1117,33 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         </div></div>
         {footer}
         {sheetEl}
+        {handoffModal && (
+          // Backed out of the bridge: a popup (styled like the bridge) offering the email/text
+          // handoff. Closing it (✕ or the backdrop) reveals the chooser underneath (reopen the
+          // bridge, enter manually, or send a link again).
+          <div class="cpp-sheet-backdrop" onClick={closeHandoffModal}>
+            <div class="cpp-sheet cpp-handoff" role="dialog" aria-modal="true" aria-label="Finish on another device" onClick={e => e.stopPropagation()}>
+              <div class="cpp-sheet-head">
+                <h3>Finish on another device</h3>
+                <button type="button" class="cpp-sheet-close" aria-label="Close" onClick={closeHandoffModal}>✕</button>
+              </div>
+              <div class="cpp-sheet-body">
+                <p>Short on time? We'll send a secure link so you can finish verifying your income on your phone or another device. It picks up right where you left off.</p>
+                <div class="cpp-send-via">
+                  {[['email', 'Email'], ['phone', 'Text']].map(([v, l]) => (
+                    <label key={v} class="cpp-check"><input type="radio" name="handoff-via" checked={sendVia === v}
+                      onChange={() => { setSendVia(v); setSendTo(v === 'email' ? f.email : f.phone); }} /><span>{l}</span></label>
+                  ))}
+                </div>
+                <label class="cpp-field cpp-handoff-field"><span>{sendVia === 'email' ? 'Email address' : 'Mobile number'}</span>
+                  <input class="cpp-send-to" type={sendVia === 'email' ? 'email' : 'tel'} value={sendTo} onInput={e => setSendTo(e.currentTarget.value)}
+                    placeholder={sendVia === 'email' ? 'name@domain.com' : '4155554193'} /></label>
+                <button type="button" class="cpp-btn cpp-handoff-send" onClick={sendToPhone} disabled={busy || !sendTo.trim()}>{busy ? 'Sending…' : 'Send link'}</button>
+                {stepMsg && <p class="cpp-handoff-msg" role="status">{stepMsg}</p>}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

@@ -368,3 +368,12 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 /* The "Finish later" control over the open Truv dialog is created imperatively and appended into
    Truv's top-layer <dialog> (see attachBack in customer-portal-portal.jsx), styled inline there,
    because an element in the normal document can't be clickable over a top-layer modal. */
+
+/* "Finish on another device" popup: shown after backing out of the bridge, styled like the bridge
+   card (reuses .cpp-sheet). Offers the email/text handoff; closing it reveals the chooser. */
+.cpp-handoff { max-width: 460px; }
+.cpp-handoff .cpp-sheet-body > p { color: var(--cp-mute); }
+.cpp-handoff .cpp-send-via { margin: 16px 0 12px; }
+.cpp-handoff-field { margin-bottom: 14px; }
+.cpp-handoff-send { width: 100%; }
+.cpp-handoff-msg { margin: 12px 0 0; font-size: 13px; color: var(--cp-danger); }
