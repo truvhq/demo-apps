@@ -282,3 +282,31 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
   .cpp-parts li { flex-direction: column; gap: 2px; }
   .cpp-foot-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Button-driven chrome (button/dialog variant: HealthReach marketplace) ----------
+   Real buttons that open overlays, so the portal reads as a button-and-modal UI and Truv's
+   dialog is just one more thing opened the same way. Only rendered in the button variant. */
+.cpp-util-btn { background: none; border: 0; padding: 4px 8px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; border-radius: 4px; transition: background-color .15s; }
+.cpp-util-btn:hover { background: rgba(255,255,255,.16); color: #fff; }
+.cpp-util-chat::before { content: '💬'; margin-right: 5px; font-size: 11px; }
+
+.cpp-quickbar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0 0 22px; }
+.cpp-tile { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--cp-card); border: 1.5px solid var(--cp-border); border-radius: 8px; padding: 12px 14px; font-family: var(--cp-font); font-size: 14px; font-weight: 600; color: var(--cp-ink); cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.cpp-tile:hover { border-color: var(--cp-green); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(11,59,111,.12); }
+.cpp-tile-ic { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: var(--cp-page); color: var(--cp-green); font-weight: 700; flex: none; }
+
+.cpp-sheet-backdrop { position: fixed; inset: 0; background: rgba(9,21,37,.44); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+.cpp-sheet { width: 100%; max-width: 420px; background: var(--cp-card); border-radius: 10px; box-shadow: 0 18px 50px rgba(7,20,40,.32); overflow: hidden; }
+.cpp-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--cp-border); }
+.cpp-sheet-head h3 { margin: 0; font-family: var(--cp-font); font-size: 17px; font-weight: 700; color: var(--cp-ink); }
+.cpp-sheet-close { background: none; border: 0; font-size: 15px; line-height: 1; color: var(--cp-mute); cursor: pointer; padding: 5px; border-radius: 4px; }
+.cpp-sheet-close:hover { background: var(--cp-page); color: var(--cp-ink); }
+.cpp-sheet-body { padding: 16px 18px; font-size: 14px; line-height: 1.55; color: var(--cp-ink); }
+.cpp-sheet-body p { margin: 0 0 10px; }
+.cpp-sheet-body p:last-child { margin-bottom: 0; }
+.cpp-sheet-body ul { margin: 0 0 10px; padding-left: 18px; }
+.cpp-sheet-body li { margin: 4px 0; }
+.cpp-sheet-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cpp-sheet-chips span { font-size: 12px; border: 1px solid var(--cp-border); border-radius: 999px; padding: 3px 10px; color: var(--cp-mute); }
+
+@media (max-width: 560px) { .cpp-quickbar { grid-template-columns: 1fr; } }

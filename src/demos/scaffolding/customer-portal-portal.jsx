@@ -93,6 +93,67 @@ export function templateFor(products, display) {
 }
 const STEP_TITLES = ['Get started', 'About you', 'Verify income', 'Review & submit'];
 
+// Button variant only: a health-coverage marketplace is built around buttons that open
+// overlays (help, live chat, a plan browser, a cost estimator). Giving the HealthReach portal
+// a few real ones makes it read as a button-and-modal UI, so Truv's dialog is just one more
+// overlay the applicant opens the same way (IMP-371). The inline State Benefits app stays
+// form-first, so the two variants look genuinely different. No figures are invented here.
+const SHEETS = {
+  help: {
+    title: 'Help',
+    body: (
+      <>
+        <p>Questions about your application? Call <strong>1-800-555-0133</strong> (TTY 711), Monday to Friday.</p>
+        <ul><li>How do I prove my income?</li><li>Can I save and come back later?</li><li>When will I hear about my coverage?</li></ul>
+      </>
+    ),
+  },
+  language: {
+    title: 'Language / Idioma',
+    body: (
+      <>
+        <p>This demo runs in English. A production marketplace lets applicants switch languages right here.</p>
+        <div class="cpp-sheet-chips"><span>English</span><span>Español</span><span>中文</span><span>Tiếng Việt</span><span>Tagalog</span></div>
+      </>
+    ),
+  },
+  chat: {
+    title: 'Live chat',
+    body: <p>A trained navigator would join here to help you in real time. This is a demo, so no agent is connected.</p>,
+  },
+  plans: {
+    title: 'Compare plans',
+    body: (
+      <>
+        <p>Coverage comes in tiers. Higher tiers cost more each month and less when you get care.</p>
+        <ul><li><strong>Bronze</strong> - lowest monthly cost, highest out-of-pocket</li><li><strong>Silver</strong> - balanced, where cost-sharing savings apply</li><li><strong>Gold</strong> - higher monthly cost, lower out-of-pocket</li></ul>
+        <p class="cpp-muted">A real marketplace opens a full plan browser here.</p>
+      </>
+    ),
+  },
+  estimator: {
+    title: 'Cost estimator',
+    body: <p>Estimate what you would pay based on household size and income. Verifying your income is what makes the estimate accurate, which is why this step matters.</p>,
+  },
+  docs: {
+    title: 'Documents checklist',
+    body: (
+      <>
+        <p>Have these ready. Connecting your income with Truv replaces the pay documents.</p>
+        <ul><li>Photo ID</li><li>Proof of income (pay stub or W-2)</li><li>Proof of residence</li><li>Social Security number</li></ul>
+      </>
+    ),
+  },
+  navigator: {
+    title: 'Find a navigator',
+    body: <p>Free, trained navigators help you apply in person or by phone, at no cost. A real marketplace finds one near your ZIP code here.</p>,
+  },
+  'why-income': {
+    title: 'Why we verify income',
+    body: <p>Your income decides which plans and savings you qualify for. Connecting with Truv confirms it in about a minute, read-only. Truv never sees your password, and you can disconnect anytime.</p>,
+  },
+};
+
 // --- Hand-off to the applicant's phone ---
 // Truv sends the order link by email or SMS only when an order is CREATED with that
 // contact and notifications on; no documented call sends it for an existing order. So a
@@ -322,6 +383,8 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // A sign-in is open in the connection widget (modal): hand-off must wait for it.
   const [signingIn, setSigningIn] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
+  // Button variant: which in-portal overlay (help, chat, plans, ...) is open, if any.
+  const [sheet, setSheet] = useState(null);
   const [sendVia, setSendVia] = useState('email');
   const [sendTo, setSendTo] = useState('');
   const [handoffStatus, setHandoffStatus] = useState(null);
@@ -633,6 +696,16 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
 
   const bodies = [
     <div class="cpp-programs">
+      {!inline && (
+        // Button variant: marketplace tools, each opening an overlay. This is what makes the
+        // HealthReach portal read as button-driven next to the form-first inline app.
+        <div class="cpp-quickbar" role="group" aria-label="Marketplace tools">
+          <button type="button" class="cpp-tile" onClick={() => setSheet('plans')}><span class="cpp-tile-ic">▦</span>Compare plans</button>
+          <button type="button" class="cpp-tile" onClick={() => setSheet('estimator')}><span class="cpp-tile-ic">$</span>Cost estimator</button>
+          <button type="button" class="cpp-tile" onClick={() => setSheet('docs')}><span class="cpp-tile-ic">☑</span>Documents checklist</button>
+          <button type="button" class="cpp-tile" onClick={() => setSheet('navigator')}><span class="cpp-tile-ic">☎</span>Find a navigator</button>
+        </div>
+      )}
       <p>Which programs are you applying for?</p>
       {PROGRAMS.map(p => (
         <label key={p.id} class="cpp-check"><input type="checkbox" checked={app.programs.includes(p.id)} onChange={() => toggleProgram(p.id)} /><span>{p.name}</span></label>
@@ -753,6 +826,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
                 <div class="cpp-chooser">
                   <button type="button" class="cpp-btn" onClick={() => patch({ dialogOpened: true, dialogClosed: false })}>Verify my income</button>
                   <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
+                  <button type="button" class="cpp-link" onClick={() => setSheet('why-income')}>Why we ask</button>
                 </div>
               </>
             ) : (
@@ -820,7 +894,16 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
           <span class="cpp-brand-txt"><strong>{agency.name}</strong><small>{agency.dept}</small></span>
         </div>
         <nav class="cpp-util" aria-label="Utility">
-          <span>Español</span><span>Help</span>
+          {inline ? (
+            <><span>Español</span><span>Help</span></>
+          ) : (
+            // Button variant: utility items are buttons that open overlays, like a real marketplace.
+            <>
+              <button type="button" class="cpp-util-btn" onClick={() => setSheet('language')}>Español</button>
+              <button type="button" class="cpp-util-btn" onClick={() => setSheet('help')}>Help</button>
+              <button type="button" class="cpp-util-btn cpp-util-chat" onClick={() => setSheet('chat')}>Live chat</button>
+            </>
+          )}
           <span class="cpp-signed">Signed in as {app.form.first_name}</span>
         </nav>
       </div></div>
@@ -850,6 +933,18 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     </aside>
   );
 
+  // Button variant: the in-portal overlay these buttons open. It sits over the page the same
+  // way Truv's dialog does, so Truv matches a portal that already opens things with buttons.
+  const sheetData = sheet ? SHEETS[sheet] : null;
+  const sheetEl = sheetData && (
+    <div class="cpp-sheet-backdrop" onClick={() => setSheet(null)}>
+      <div class="cpp-sheet" role="dialog" aria-modal="true" aria-label={sheetData.title} onClick={e => e.stopPropagation()}>
+        <div class="cpp-sheet-head"><h3>{sheetData.title}</h3><button type="button" class="cpp-sheet-close" aria-label="Close" onClick={() => setSheet(null)}>✕</button></div>
+        <div class="cpp-sheet-body">{sheetData.body}</div>
+      </div>
+    </div>
+  );
+
   // Stepped (wizard) layout - the one state benefits apps actually ship.
   const i = app.step;
   const blocked = i < 3 && !done[i] ? why[i] : null;
@@ -876,6 +971,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       {aside}
       </div>
       {footer}
+      {sheetEl}
     </div>
   );
 }
