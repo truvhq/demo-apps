@@ -790,7 +790,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     </div>,
     <div class="cpp-review">
       <dl>
-        <dt>Programs</dt><dd>{app.programs.map(id => PROGRAMS.find(p => p.id === id)?.name).join(', ') || '—'}</dd>
+        <dt>Programs</dt><dd>{app.programs.map(id => PROGRAMS.find(p => p.id === id)?.name).join(', ') || 'None'}</dd>
         <dt>Applicant</dt><dd>{f.first_name} {f.last_name} · {f.email}</dd>
         <dt>Verification</dt><dd>{nothing ? 'Nothing to verify' : app.verified ? `${route.name}: verified` : app.manual?.amount ? `Entered manually: $${app.manual.amount}/month` : handoff ? 'Sent to your phone, not yet verified' : 'Not yet verified'}</dd>
       </dl>
