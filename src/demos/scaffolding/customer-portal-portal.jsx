@@ -391,6 +391,8 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const [stepMsg, setStepMsg] = useState('');
   const bridgeRef = useRef(null);
   const inlineRef = useRef(null);
+  const finishLaterRef = useRef(null);
+  const scrollYRef = useRef(0);
   const mounting = useRef(false);
   const inline = app.display === 'inline';
   // The button variant renders as a hero landing page with one long scrolling application
@@ -441,6 +443,33 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
 
   // Close any open widget when the portal unmounts.
   useEffect(() => () => { try { bridgeRef.current?.close(); } catch {} }, []);
+
+  // Truv's dialog is a modal <dialog> in the browser top layer, so no z-index can sit over it.
+  // The "Finish later" escape is a popover: shown AFTER the dialog is promoted, it stacks above
+  // it in the same top layer. The dialog can appear a beat after open(), so re-assert a few
+  // times (hide+show in one task is flicker-free) to stay on top.
+  useEffect(() => {
+    const el = finishLaterRef.current;
+    if (!el) return;
+    if (!(bridgeOpen && !inline)) { try { el.hidePopover(); } catch { /* not open */ } return; }
+    const show = () => { try { el.hidePopover(); } catch { /* not open */ } try { el.showPopover(); } catch { /* unsupported */ } };
+    show();
+    const ts = [200, 600, 1400, 2600].map(ms => win.setTimeout?.(show, ms)).filter(Boolean);
+    return () => { ts.forEach(t => win.clearTimeout?.(t)); try { el.hidePopover(); } catch { /* not open */ } };
+  }, [bridgeOpen, inline]);
+
+  // When the dialog closes, the browser restores scroll to where the modal opened (the top) and
+  // moves focus, both of which jump the page. Put the applicant back on the income step after the
+  // close re-render commits, across a few frames so it beats the browser's own restoration.
+  useEffect(() => {
+    if (inline || bridgeOpen) return;
+    const y = scrollYRef.current;
+    if (!y) return;
+    const restore = () => { try { win.scrollTo(0, y); } catch { /* ignore */ } };
+    const ts = [0, 60, 150, 320].map(ms => win.setTimeout?.(restore, ms)).filter(Boolean);
+    restore();
+    return () => ts.forEach(t => win.clearTimeout?.(t));
+  }, [bridgeOpen, inline]);
 
   // Rule 1: render the order page when the step loads, not behind a button. Inline mounts
   // into the step; the dialog fallback opens over the portal on arrival.
@@ -550,8 +579,20 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       },
     });
     bridgeRef.current = b;
-    b.open();
-    if (inline && container) sizeToContent(win, container, (m) => console.debug('[customer-portal]', m));
+    if (inline) {
+      b.open();
+      if (container) sizeToContent(win, container, (m) => console.debug('[customer-portal]', m));
+    } else {
+      // Dialog mode: the SDK scrolls the page to the top when it opens its modal, and closing it
+      // later jumps back there too. Remember where the applicant was and put it back on both.
+      const y = win.scrollY || win.document?.documentElement?.scrollTop || 0;
+      scrollYRef.current = y;
+      b.open();
+      const restore = () => { try { win.scrollTo(0, y); } catch { /* ignore */ } };
+      restore();
+      win.requestAnimationFrame?.(restore);
+      win.setTimeout?.(restore, 80);
+    }
   }
 
   function closeBridge() {
@@ -560,6 +601,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     try { b?.close(); } catch {}
     setBridgeOpen(false);
     if (inlineRef.current) inlineRef.current.innerHTML = '';
+    // Scroll is put back by the effect on bridgeOpen (below), after the close re-render commits.
   }
 
   // Rule 4, send-link: hand the verification to the applicant's phone.
@@ -569,6 +611,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     setSendVia(f.email ? 'email' : 'phone');
     setSendTo(f.email || f.phone || '');
   }
+  // "Finish later" from inside the open dialog: close the widget and drop straight into the
+  // email/text handoff, so the applicant can continue on their phone (same order).
+  function finishLater() { closeBridge(); openSend(); }
   async function readOrder(id) {
     const r = await fetch(`${API_BASE}/api/orders/${encodeURIComponent(id)}`);
     const data = await r.json();
@@ -825,7 +870,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
               </div>
             )}
           </>
-        ) : !bridgeOpen && (
+        ) : !bridgeOpen && !sendOpen && (
           // Dialog display: button-triggered, with a proactive chooser once it has been closed.
           <div class="cpp-dialog-closed">
             {busy ? (
@@ -1031,6 +1076,15 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         </div></div>
         {footer}
         {sheetEl}
+        {bridgeOpen && !inline && (
+          // Shown over the open Truv dialog (a top-layer popover, promoted by the effect above):
+          // a way out that keeps the applicant's progress by handing the rest off to their phone
+          // (email/text) instead of just closing. Truv's own close is hidden by the template.
+          <div class="cpp-finishlater" popover="manual" ref={finishLaterRef}>
+            <span class="cpp-finishlater-txt">Finish later</span>
+            <button type="button" class="cpp-finishlater-x" aria-label="Finish later, send me a link" onClick={finishLater}>✕</button>
+          </div>
+        )}
       </div>
     );
   }
