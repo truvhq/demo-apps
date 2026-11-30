@@ -4,7 +4,7 @@
    Palette is a generic "State Benefits" look (Public Sector green), not any real state. */
 @import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap');
 
-.cpp-start, .cpp-portal {
+.cpp-portal {
   --cp-head: #064232;      /* masthead green */
   --cp-govbar: #04291f;    /* thin official strip */
   --cp-green: #0b6b47;     /* primary action */
@@ -33,6 +33,39 @@
 .cpp-portal[data-theme="blue"] .cpp-case,
 .cpp-portal[data-theme="blue"] .cpp-result { background: #e8f1fa; }
 .cpp-portal[data-theme="blue"] .cpp-vtag { background: #e8f1fa; }
+
+/* ---------- Start screen: Checkr brand ----------
+   The picker is the vendor (Truv by Checkr) presenting integration options, so it wears
+   Checkr's own look, distinct from the gov-themed portal the applicant then sees. Checkr
+   Brand Guidelines 1.0: off-black #1b1c1f, a single aqua accent #23deff, cool greys, and
+   National 2 / National 2 Narrow (falls back to Helvetica Neue, as elsewhere in the app). */
+.cpp-start {
+  --cp-ink: #1b1c1f;
+  --cp-mute: #5b6470;
+  --cp-border: #d8dee5;
+  --cp-page: #f0f2f5;
+  --cp-card: #ffffff;
+  --cp-green: #1b1c1f;        /* "primary" inside the picker is Checkr off-black */
+  --cp-green-hover: #23deff;  /* aqua on hover (black text, see below) */
+  --cp-gold: #23deff;
+  --cp-danger: #cc2421;
+  --cp-pick: #1b1c1f;         /* card hover/selected ring, independent of agency tint */
+  --cp-aqua: #23deff;
+  --cp-font: 'National 2', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--cp-font);
+}
+.cpp-start .cpp-eyebrow { color: var(--cp-mute); }
+/* Signature aqua tick so the Checkr accent is present at rest, not only on hover. */
+.cpp-start .cpp-eyebrow::before { content: ''; display: inline-block; width: 18px; height: 3px; border-radius: 2px; background: var(--cp-aqua); margin-right: 10px; vertical-align: middle; }
+.cpp-start .cpp-card h1 { font-family: 'National 2 Narrow', 'Helvetica Neue', Arial, sans-serif; font-weight: 500; letter-spacing: -.01em; }
+/* Selection reads as a Checkr picker action (off-black ring + aqua halo), while each card's
+   tag and thumbnail keep their agency tint as a preview of that client's portal. */
+.cpp-start .cpp-variant:hover { border-color: var(--cp-pick); }
+.cpp-start .cpp-variant.is-on { border-color: var(--cp-pick); box-shadow: inset 0 0 0 1.5px var(--cp-pick), 0 0 0 3px rgba(35,222,255,.22); }
+.cpp-start .cpp-variant.is-on::after { color: var(--cp-pick); }
+/* Primary button: black, then aqua with black text on hover (checkr.com). 6px controls. */
+.cpp-start .cpp-btn, .cpp-start .cpp-btn-ghost { border-radius: 6px; }
+.cpp-start .cpp-btn:hover:not(:disabled) { color: #1b1c1f; }
 
 /* ---------- Start screen ---------- */
 .cpp-start { min-height: 100%; background: var(--cp-page); padding: 44px 24px 72px; overflow-y: auto; }

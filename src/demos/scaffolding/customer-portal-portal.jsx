@@ -339,7 +339,14 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // states (Rule 4): blocked, deferred (link sent or manual entry), verified (COMPLETED).
   const f = app.form;
   const handoff = app.handoff || null;
-  const deferred = !app.verified && (!!handoff || !!app.manual?.amount || !!app.manual?.doc);
+  const wantsIncome = route?.products.includes('income');
+  const wantsAssets = route?.products.includes('assets');
+  // Manual entry counts as "done" for this step when the applicant supplied the field their
+  // route asks for (pay amount for income, balance or bank for assets) or attached a document.
+  const manualFilled = (mm) => wantsIncome
+    ? (!!String(mm.amount || '').trim() || !!mm.doc)
+    : (!!String(mm.balance || '').trim() || !!String(mm.bankName || '').trim() || !!mm.doc);
+  const deferred = !app.verified && (!!handoff || manualFilled(app.manual || {}));
   const done = [
     app.programs.length > 0,
     !!(f.first_name.trim() && f.last_name.trim() && /\S+@\S+/.test(f.email)),
@@ -551,14 +558,14 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     if ((app.orderId || handoff) && before !== after) {
       cancelOrder(app.orderId); cancelOrder(handoff?.orderId);
       closeBridge(); setConnected(false); setManualOpen(false); setSendOpen(false); setStepMsg('');
-      patch({ answers: next, orderId: null, handoff: null, verified: false, manual: null, dialogClosed: false });
+      patch({ answers: next, orderId: null, handoff: null, verified: false, manual: null, dialogClosed: false, dialogOpened: false });
       return;
     }
     patch({ answers: next });
   }
 
   // Rule 9 edit affordance: a finished order is not reopened; start a new one for the same person.
-  function editIncome() { closeBridge(); setConnected(false); setHandoffStatus(null); patch({ verified: false, orderId: null, handoff: null, manual: null, dialogClosed: false }); }
+  function editIncome() { closeBridge(); setConnected(false); setHandoffStatus(null); patch({ verified: false, orderId: null, handoff: null, manual: null, dialogClosed: false, dialogOpened: false }); }
 
   // Rule 4, manual fallback: close the live widget and show the manual-entry form (fields
   // follow the applicant's job/bank answers). manualOpen is in shouldMount, so opening the
@@ -571,7 +578,12 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // "deferred" (done for this step), the same as handing off to the phone.
   function useManual() {
     const m = app.manual || {};
-    if (!String(m.amount || '').trim() && !m.doc) { setStepMsg('Enter your pay amount, attach a document, or connect your accounts instead.'); return; }
+    if (!manualFilled(m)) {
+      setStepMsg(wantsIncome
+        ? 'Enter your pay amount, attach a document, or connect your accounts instead.'
+        : 'Enter your balance, attach a document, or connect your accounts instead.');
+      return;
+    }
     setManualOpen(false); setStepMsg('');
   }
 
@@ -618,8 +630,6 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   );
   const setManual = (k) => (e) => patch({ manual: { ...(app.manual || {}), [k]: e.currentTarget.value } });
   const m = app.manual || {};
-  const wantsIncome = route?.products.includes('income');
-  const wantsAssets = route?.products.includes('assets');
 
   const bodies = [
     <div class="cpp-programs">
