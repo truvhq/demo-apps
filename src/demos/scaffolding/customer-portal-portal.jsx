@@ -31,15 +31,15 @@ export const VARIANTS = [
     id: 'inline', display: 'inline', theme: 'green',
     agency: { name: 'State Benefits', dept: 'Department of Human Services', official: 'An official State benefits application', title: 'Apply for benefits' },
     name: 'Render Truv inline in your app',
-    tag: 'Seamless',
-    desc: "Truv's order page renders right inside the application's income step. The applicant never leaves your portal, and the panel grows to fit.",
+    tag: 'Embedded',
+    desc: "Truv's order page renders right inside the application's income step. The applicant never leaves your portal, and the step resizes to fit its content.",
     points: ['Mounts into the step on arrival', 'Feels native to your portal', 'Best for a seamless in-app flow'],
   },
   {
     id: 'button', display: 'dialog', theme: 'blue',
     agency: { name: 'HealthReach', dept: 'State Health Coverage Marketplace', official: 'An official State health coverage application', title: 'Apply for coverage' },
     name: 'Open Truv with a button',
-    tag: 'Matches your UI',
+    tag: 'Button-triggered',
     desc: 'A button in your portal opens Truv in a dialog over the page, matching the modals and popups your own UI already uses.',
     points: ['The applicant clicks a button to open Truv', 'Opens as a dialog over your portal', 'Best when your UI is built around buttons and modals'],
   },
@@ -91,7 +91,7 @@ export function templateFor(products, display) {
   const key = products.length === 2 ? 'both' : products[0];
   return TEMPLATES[display]?.[key] || null;
 }
-const STEP_TITLES = ['Get started', 'About you', 'Verify income', 'Review & submit'];
+const STEP_TITLES = ['Choose programs', 'About you', 'Verify income', 'Review & submit'];
 
 // Button variant only: a health-coverage marketplace is built around buttons that open
 // overlays (help, live chat, a plan browser, a cost estimator). Giving the HealthReach portal
@@ -112,14 +112,14 @@ const SHEETS = {
     title: 'Language / Idioma',
     body: (
       <>
-        <p>This demo runs in English. A production marketplace lets applicants switch languages right here.</p>
+        <p>This demo runs in English. A real marketplace lets applicants switch languages right here.</p>
         <div class="cpp-sheet-chips"><span>English</span><span>Español</span><span>中文</span><span>Tiếng Việt</span><span>Tagalog</span></div>
       </>
     ),
   },
   chat: {
     title: 'Live chat',
-    body: <p>A trained navigator would join here to help you in real time. This is a demo, so no agent is connected.</p>,
+    body: <p>A trained agent would join here to help you in real time. This is a demo, so no agent is connected.</p>,
   },
   plans: {
     title: 'Compare plans',
@@ -146,11 +146,11 @@ const SHEETS = {
   },
   navigator: {
     title: 'Find a navigator',
-    body: <p>Free, trained navigators help you apply in person or by phone, at no cost. A real marketplace finds one near your ZIP code here.</p>,
+    body: <p>Trained navigators help you apply in person or by phone, at no cost. A real marketplace finds one near your ZIP code here.</p>,
   },
   'why-income': {
     title: 'Why we verify income',
-    body: <p>Your income decides which plans and savings you qualify for. Connecting with Truv confirms it in about a minute, read-only. Truv never sees your password, and you can disconnect anytime.</p>,
+    body: <p>Your income decides which plans and savings you qualify for. Connecting with Truv confirms it in minutes, read-only. Truv never sees your password, and you can disconnect anytime.</p>,
   },
 };
 
@@ -263,7 +263,7 @@ export function CPStartScreen({ onStart, onResume, showDetails, setShowDetails, 
   return (
     <div class="cpp-start">
       <div class="cpp-card">
-        <p class="cpp-eyebrow">Public Sector · Applicant Portal</p>
+        <p class="cpp-eyebrow">Public Sector · Customer Portal</p>
         <h1>Income verification, built into a benefits application</h1>
         <p class="cpp-lede">A state-style benefits application with Truv embedded in the income step. Choose how Truv shows up, then run the applicant flow. Their answers decide what gets verified.</p>
 
@@ -291,7 +291,7 @@ export function CPStartScreen({ onStart, onResume, showDetails, setShowDetails, 
                   <button type="button" class="cpp-link" onClick={() => onResume(c)}>
                     Case {c.caseNumber} · {c.form.first_name} {c.form.last_name}
                   </button>
-                  <span class="cpp-muted">stopped at {STEP_TITLES[c.step]} · {variantFor(c.display).name} · {c.orderId && !c.verified ? 'verification waiting' : c.verified ? 'verified' : 'no order yet'} · {ago(c.savedAt)}</span>
+                  <span class="cpp-muted">stopped at {STEP_TITLES[c.step]} · {variantFor(c.display).agency.name} · {c.orderId && !c.verified ? 'verification waiting' : c.verified ? 'verified' : 'no order yet'} · {ago(c.savedAt)}</span>
                   <button type="button" class="cpp-link cpp-danger" onClick={() => { discardCase(c.caseNumber); setCases(loadCases()); setMsg(`Discarded case ${c.caseNumber}.`); }}>Discard</button>
                 </li>
               ))}
@@ -336,7 +336,7 @@ export function PortalFrame({ children }) {
   useEffect(() => {
     const w = ref.current.contentWindow;
     const d = w.document;
-    d.open(); d.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"></body></html>'); d.close();
+    d.open(); d.write('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"></body></html>'); d.close();
     document.querySelectorAll('style, link[rel="stylesheet"]').forEach(n => d.head.appendChild(n.cloneNode(true)));
     d.body.className = 'ck-theme';
     loadScript(w, 'https://cdn.truv.com/bridge.js').finally(() => setWin(w));
@@ -395,6 +395,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const inlineRef = useRef(null);
   const backCleanupRef = useRef(null);
   const scrollYRef = useRef(0);
+  const modalRef = useRef(null);
   const mounting = useRef(false);
   const inline = app.display === 'inline';
   // The button variant renders as a hero landing page with one long scrolling application
@@ -418,6 +419,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     ? (!!String(mm.amount || '').trim() || !!mm.doc)
     : (!!String(mm.balance || '').trim() || !!String(mm.bankName || '').trim() || !!mm.doc);
   const deferred = !app.verified && (!!handoff || manualFilled(app.manual || {}));
+  // Manual entry (not a phone hand-off) is accepted and shown as a read-only summary; the live
+  // embed must not remount over it, so it is tracked separately and excluded from shouldMount.
+  const manualDeferred = !app.verified && !handoff && manualFilled(app.manual || {});
   const done = [
     app.programs.length > 0,
     !!(f.first_name.trim() && f.last_name.trim() && /\S+@\S+/.test(f.email)),
@@ -440,7 +444,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // (app.dialogOpened), so Truv matches a host UI whose own buttons open things (IMP-371).
   // While the verification is handed to the phone the embed is swapped for the waiting
   // screen; "Do it here instead" mounts the phone order here.
-  const shouldMount = !away && !manualOpen && atIncome && route && !nothing && !app.verified
+  const shouldMount = !away && !manualOpen && !manualDeferred && atIncome && route && !nothing && !app.verified
     && (!handoff || handoff.here) && (inline || app.dialogOpened);
 
   // Close any open widget when the portal unmounts.
@@ -458,6 +462,28 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     restore();
     return () => ts.forEach(t => win.clearTimeout?.(t));
   }, [bridgeOpen, inline]);
+
+  // Accessibility: trap focus inside the open modal (the sheets and the handoff popup), close it on
+  // Escape, and return focus to the trigger on close. Only one modal is open at a time.
+  useEffect(() => {
+    const modal = modalRef.current;
+    if (!modal) return undefined;
+    const close = handoffModal ? closeHandoffModal : () => setSheet(null);
+    const doc = win.document;
+    const prev = doc.activeElement;
+    const focusables = () => [...modal.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.offsetParent !== null);
+    (focusables()[0] || modal).focus?.();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = focusables(); if (!f.length) return;
+      const a = f[0], b = f[f.length - 1];
+      if (e.shiftKey && doc.activeElement === a) { e.preventDefault(); b.focus(); }
+      else if (!e.shiftKey && doc.activeElement === b) { e.preventDefault(); a.focus(); }
+    };
+    modal.addEventListener('keydown', onKey);
+    return () => { modal.removeEventListener('keydown', onKey); try { prev?.focus?.(); } catch { /* ignore */ } };
+  }, [sheet, handoffModal]);
 
   // Rule 1: render the order page when the step loads, not behind a button. Inline mounts
   // into the step; the dialog fallback opens over the portal on arrival.
@@ -729,7 +755,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   function openManual() { setSendOpen(false); setSigningIn(false); setStepMsg(''); setManualOpen(true); }
   // "Connect my accounts instead" from the manual form: reinitialize THE SAME order (same
   // bridge_token, no new order) by closing the form and letting the mount effect reopen it.
-  function connectInstead() { setManualOpen(false); patch({ dialogOpened: true, dialogClosed: false }); }
+  // Connecting replaces manual entry: clear the typed values so the embed/dialog reopens (it is
+  // gated out while a manual entry stands) and reinitializes the same order.
+  function connectInstead() { setManualOpen(false); patch({ manual: null, dialogOpened: true, dialogClosed: false }); }
   // Keep what was typed and move on; a filled pay amount or an attached document counts as
   // "deferred" (done for this step), the same as handing off to the phone.
   function useManual() {
@@ -789,6 +817,8 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   );
   const setManual = (k) => (e) => patch({ manual: { ...(app.manual || {}), [k]: e.currentTarget.value } });
   const m = app.manual || {};
+  // Route-accurate manual-entry label: the bank-account-only route collects no income.
+  const manualLabel = wantsIncome ? 'Enter income manually' : 'Enter bank details manually';
 
   const bodies = [
     <div class="cpp-programs">
@@ -796,10 +826,10 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         // Button variant: marketplace tools, each opening an overlay. This is what makes the
         // HealthReach portal read as button-driven next to the form-first inline app.
         <div class="cpp-quickbar" role="group" aria-label="Marketplace tools">
-          <button type="button" class="cpp-tile" onClick={() => setSheet('plans')}><span class="cpp-tile-ic">▦</span>Compare plans</button>
-          <button type="button" class="cpp-tile" onClick={() => setSheet('estimator')}><span class="cpp-tile-ic">$</span>Cost estimator</button>
-          <button type="button" class="cpp-tile" onClick={() => setSheet('docs')}><span class="cpp-tile-ic">☑</span>Documents checklist</button>
-          <button type="button" class="cpp-tile" onClick={() => setSheet('navigator')}><span class="cpp-tile-ic">☎</span>Find a navigator</button>
+          <button type="button" class="cpp-tile" onClick={() => setSheet('plans')}><span class="cpp-tile-ic" aria-hidden="true">▦</span>Compare plans</button>
+          <button type="button" class="cpp-tile" onClick={() => setSheet('estimator')}><span class="cpp-tile-ic" aria-hidden="true">$</span>Cost estimator</button>
+          <button type="button" class="cpp-tile" onClick={() => setSheet('docs')}><span class="cpp-tile-ic" aria-hidden="true">☑</span>Documents checklist</button>
+          <button type="button" class="cpp-tile" onClick={() => setSheet('navigator')}><span class="cpp-tile-ic" aria-hidden="true">☎</span>Find a navigator</button>
         </div>
       )}
       <p>Which programs are you applying for?</p>
@@ -811,7 +841,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       <div class="cpp-fields">
         {field('first_name', 'First name')}{field('last_name', 'Last name')}
         {field('email', 'Email *', 'email')}{field('phone', 'Phone', 'tel')}
-        <p class="cpp-note">* Enter an email for demo purposes.</p>
+        <p class="cpp-note">* Required. We use it to send your secure link.</p>
       </div>
       {app.orderId && <p class="cpp-muted">Locked: a verification order already uses these details.</p>}
     </div>,
@@ -838,7 +868,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
           // or jump back to connecting (which reopens the same order).
           <div class="cpp-manual">
             <div class="cpp-manual-head">
-              <h3>Enter your income manually</h3>
+              <h3>{wantsIncome ? 'Enter your income manually' : 'Enter your bank details manually'}</h3>
               <p class="cpp-muted">Based on your answers. A caseworker reviews what you enter if you don't connect.</p>
             </div>
             {wantsIncome && (
@@ -877,7 +907,17 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
               <button type="button" class="cpp-btn" onClick={connectInstead}>Connect my accounts instead</button>
               <button type="button" class="cpp-btn-ghost" onClick={useManual}>Use this information</button>
             </div>
-            <p class="cpp-muted">Connecting takes about a minute and is read-only. Truv never sees your password, and you can disconnect anytime.</p>
+            <p class="cpp-muted">Connecting is quick and read-only. Truv never sees your password, and you can disconnect anytime.</p>
+          </div>
+        ) : manualDeferred ? (
+          // Manual entry accepted: a read-only summary (mirrors the verified card) so the live
+          // widget does not remount over what the applicant typed. Edit reopens the form; connect
+          // discards it and reinitializes the order.
+          <div class="cpp-result">
+            <span class="cpp-verified">✓ Entered manually</span>
+            <span>{[m.amount ? `$${m.amount}/month` : null, (m.bankName || m.balance) ? 'bank details' : null, m.doc ? 'document attached' : null].filter(Boolean).join(' · ') || 'Details entered by hand'} · a caseworker will review it</span>
+            <button type="button" class="cpp-link" onClick={openManual}>Edit</button>
+            <button type="button" class="cpp-link" onClick={connectInstead}>Connect my accounts instead</button>
           </div>
         ) : handoff && !handoff.here ? (
           // Waiting screen: the verification is on the applicant's phone.
@@ -893,19 +933,22 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
               })}
             </ul>
             {handoff.shareUrl && (
-              <p class="cpp-sharelink">Their secure link: <a href={handoff.shareUrl} target="_blank" rel="noreferrer">{handoff.shareUrl}</a> <span class="cpp-muted">(real Truv page, resumes this order)</span></p>
+              <p class="cpp-sharelink">Your secure link: <a href={handoff.shareUrl} target="_blank" rel="noreferrer">{handoff.shareUrl}</a> <span class="cpp-muted">(real Truv page, resumes this order)</span></p>
             )}
             <div class="cpp-escapes">
               <button type="button" class="cpp-link" onClick={() => patch({ handoff: { ...handoff, here: true }, dialogClosed: false })}>Do it here instead</button>
-              <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
+              <button type="button" class="cpp-link" onClick={openManual}>{manualLabel}</button>
             </div>
           </div>
         ) : inline ? (
           <>
-            <div ref={inlineRef} class="cpp-inline-body" data-loading={busy && !bridgeOpen ? 'true' : undefined} />
+            <div class="cpp-inline-wrap">
+              <div ref={inlineRef} class="cpp-inline-body" data-loading={busy && !bridgeOpen ? 'true' : undefined} />
+              {busy && !bridgeOpen && <p class="cpp-inline-loading" role="status">Opening your verification…</p>}
+            </div>
             {app.orderId && (
               <div class="cpp-escapes">
-                {!connected && <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>}
+                {!connected && <button type="button" class="cpp-link" onClick={openManual}>{manualLabel}</button>}
                 <button type="button" class="cpp-btn-ghost" onClick={openSend} disabled={busy || signingIn || sendOpen}
                   title={signingIn ? 'Finish or close the sign-in first' : undefined}>Email or text me this link</button>
               </div>
@@ -921,7 +964,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
                 <p>Verify your income with Truv. It opens in a secure window over this page, the way the rest of this portal opens things.</p>
                 <div class="cpp-chooser">
                   <button type="button" class="cpp-btn" onClick={() => patch({ dialogOpened: true, dialogClosed: false })}>Verify my income</button>
-                  <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
+                  <button type="button" class="cpp-link" onClick={openManual}>{manualLabel}</button>
                   <button type="button" class="cpp-link" onClick={() => setSheet('why-income')}>Why we ask</button>
                 </div>
               </>
@@ -931,7 +974,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
                 <div class="cpp-chooser">
                   <button type="button" class="cpp-btn" onClick={() => patch({ dialogClosed: false })}>Reopen verification</button>
                   <button type="button" class="cpp-btn-ghost" onClick={openHandoffModal} disabled={busy || signingIn}>Finish on another device</button>
-                  <button type="button" class="cpp-link" onClick={openManual}>Enter income manually</button>
+                  <button type="button" class="cpp-link" onClick={openManual}>{manualLabel}</button>
                 </div>
               </>
             )}
@@ -940,13 +983,14 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         {signingIn && !manualOpen && <p class="cpp-muted">Finish or close the sign-in first to send the link to your phone.</p>}
         {sendOpen && !handoff && (
           <div class="cpp-send">
-            <p>Where should we send the link?</p>
-            <div class="cpp-send-via">
-              {[['email', 'Email'], ['phone', 'Text']].map(([v, l]) => (
-                <label key={v} class="cpp-check"><input type="radio" name="send-via" checked={sendVia === v}
-                  onChange={() => { setSendVia(v); setSendTo(v === 'email' ? f.email : f.phone); }} /><span>{l}</span></label>
-              ))}
-            </div>
+            <fieldset class="cpp-send-via"><legend>Where should we send the link?</legend>
+              <div class="cpp-send-opts">
+                {[['email', 'Email'], ['phone', 'Text']].map(([v, l]) => (
+                  <label key={v} class="cpp-check"><input type="radio" name="send-via" checked={sendVia === v}
+                    onChange={() => { setSendVia(v); setSendTo(v === 'email' ? f.email : f.phone); }} /><span>{l}</span></label>
+                ))}
+              </div>
+            </fieldset>
             <div class="cpp-row">
               <input class="cpp-send-to" type={sendVia === 'email' ? 'email' : 'tel'} value={sendTo} onInput={e => setSendTo(e.currentTarget.value)}
                 placeholder={sendVia === 'email' ? 'name@domain.com' : '4155554193'} aria-label={sendVia === 'email' ? 'Email address' : 'Mobile number'} />
@@ -955,21 +999,34 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
             </div>
           </div>
         )}
-        {stepMsg && <p class="cpp-muted" role="status">{stepMsg}</p>}
+        {stepMsg && <p class="cpp-muted" role="alert">{stepMsg}</p>}
       </>)}
     </div>,
     <div class="cpp-review">
       <dl>
         <dt>Programs</dt><dd>{app.programs.map(id => PROGRAMS.find(p => p.id === id)?.name).join(', ') || 'None'}</dd>
         <dt>Applicant</dt><dd>{f.first_name} {f.last_name} · {f.email}</dd>
-        <dt>Verification</dt><dd>{nothing ? 'Nothing to verify' : app.verified ? `${route.name}: verified` : app.manual?.amount ? `Entered manually: $${app.manual.amount}/month` : handoff ? 'Sent to your phone, not yet verified' : 'Not yet verified'}</dd>
+        <dt>Verification</dt><dd>{nothing ? 'Nothing to verify'
+          : app.verified ? `${route.name}: verified`
+          : m.amount ? `Entered manually: $${m.amount}/month`
+          : m.doc ? 'Document attached, pending review'
+          : (m.balance || m.bankName) ? 'Entered manually, pending review'
+          : handoff ? 'Sent to your phone, not yet verified'
+          : 'Not yet verified'}</dd>
       </dl>
-      <div class="cpp-row">
-        {/* Demo stops here: submitting is a placeholder, nothing is sent anywhere. */}
-        <button type="button" class="cpp-btn" disabled={!!lockReason(3) || app.submitted} onClick={() => { discardCase(app.caseNumber); patch({ submitted: true }); }}>{app.submitted ? 'Application submitted' : 'Submit application'}</button>
-        <button type="button" class="cpp-btn-ghost" onClick={startOver}>Start over</button>
-      </div>
-      {app.submitted && <p class="cpp-ok" role="status">Application submitted. Case number {app.caseNumber}.</p>}
+      {app.submitted ? (
+        // Terminal state: one clean way out, no walking back into a submitted application.
+        <>
+          <p class="cpp-ok" role="status">Application submitted. Case number {app.caseNumber}.</p>
+          <div class="cpp-row"><button type="button" class="cpp-btn" onClick={backToStart}>Back to the start screen</button></div>
+        </>
+      ) : (
+        <div class="cpp-row">
+          {/* Demo stops here: submitting is a placeholder, nothing is sent anywhere. */}
+          <button type="button" class="cpp-btn" disabled={!!lockReason(3)} onClick={() => { discardCase(app.caseNumber); patch({ submitted: true }); }}>Submit application</button>
+          <button type="button" class="cpp-btn-ghost" onClick={startOver}>Start over</button>
+        </div>
+      )}
     </div>,
   ];
 
@@ -1023,7 +1080,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
     <aside class="cpp-aside">
       <h3>Your application</h3>
       <ul class="cpp-checklist">
-        {STEP_TITLES.map((t, j) => <li key={t} class={`is-${status(j)}${j === app.step ? ' is-here' : ''}`}><span class="cpp-dot">{status(j) === 'done' ? '✓' : j + 1}</span>{t}</li>)}
+        {STEP_TITLES.map((t, j) => <li key={t} class={`is-${status(j)}${j === app.step ? ' is-here' : ''}`} aria-current={j === app.step ? 'step' : undefined}><span class="cpp-dot" aria-hidden="true">{status(j) === 'done' ? '✓' : j + 1}</span>{t}<span class="cpp-sr-only">{status(j) === 'done' ? ' (completed)' : status(j) === 'locked' ? ' (locked, finish earlier steps first)' : j === app.step ? ' (current step)' : ''}</span></li>)}
       </ul>
       {controls}
     </aside>
@@ -1034,7 +1091,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const sheetData = sheet ? SHEETS[sheet] : null;
   const sheetEl = sheetData && (
     <div class="cpp-sheet-backdrop" onClick={() => setSheet(null)}>
-      <div class="cpp-sheet" role="dialog" aria-modal="true" aria-label={sheetData.title} onClick={e => e.stopPropagation()}>
+      <div class="cpp-sheet" role="dialog" aria-modal="true" aria-label={sheetData.title} tabIndex={-1} ref={modalRef} onClick={e => e.stopPropagation()}>
         <div class="cpp-sheet-head"><h3>{sheetData.title}</h3><button type="button" class="cpp-sheet-close" aria-label="Close" onClick={() => setSheet(null)}>✕</button></div>
         <div class="cpp-sheet-body">{sheetData.body}</div>
       </div>
@@ -1049,7 +1106,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
       return (
         <section key={j} id={`cp-sec-${j}`} class={`cpp-scard${sLocked ? ' is-locked' : ''}${done[j] ? ' is-done' : ''}`}>
           <div class="cpp-scard-head">
-            <span class="cpp-scard-num">{done[j] ? '✓' : j + 1}</span>
+            <span class="cpp-scard-num" aria-hidden="true">{done[j] ? '✓' : j + 1}</span>
             <h2>{STEP_TITLES[j]}</h2>
           </div>
           {sLocked ? (
@@ -1060,7 +1117,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
               <div class="cpp-scard-foot">
                 <button type="button" class="cpp-btn" disabled={!done[j]}
                   onClick={(e) => { scrollToSection(j + 1, e.currentTarget); patch({ step: Math.max(app.step, j + 1) }); }}>
-                  {j === 2 && deferred ? 'Continue to review' : 'Continue'}
+                  {j === 2 && deferred ? 'Continue without verifying here' : 'Continue'}
                 </button>
                 {j === 0 && <button type="button" class="cpp-link" onClick={() => setSheet('estimator')}>Estimate my cost</button>}
                 {j === 1 && <button type="button" class="cpp-link" onClick={() => setSheet('docs')}>What documents do I need?</button>}
@@ -1078,7 +1135,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
             <div class="cpp-hero-copy">
               <span class="cpp-hero-badge">Open enrollment is on</span>
               <h1>{agency.title}</h1>
-              <p class="cpp-hero-sub">Find a plan that fits your budget, see if you qualify for savings, and verify your income in about a minute. Nothing to mail in.</p>
+              <p class="cpp-hero-sub">Find a plan that fits your budget, see if you qualify for savings, and verify your income in minutes. Nothing to mail in.</p>
               <div class="cpp-hero-cta">
                 <button type="button" class="cpp-btn cpp-btn-lg" onClick={(e) => scrollToSection(0, e.currentTarget)}>Start my application</button>
                 <button type="button" class="cpp-btn-ghost cpp-btn-lg" onClick={() => setSheet('plans')}>Browse plans</button>
@@ -1098,9 +1155,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
         <section class="cpp-hiw"><div class="cpp-wrap">
           <h2>How it works</h2>
           <div class="cpp-hiw-grid">
-            <div class="cpp-hiw-step"><span class="cpp-hiw-ic">1</span><h4>Tell us about you</h4><p>Your household and the programs you want to apply for.</p></div>
-            <div class="cpp-hiw-step"><span class="cpp-hiw-ic">2</span><h4>Verify your income</h4><p>Connect with Truv in about a minute, or enter it by hand.</p><button type="button" class="cpp-link" onClick={() => setSheet('why-income')}>Why we ask</button></div>
-            <div class="cpp-hiw-step"><span class="cpp-hiw-ic">3</span><h4>Pick your coverage</h4><p>Compare plans and enroll in the one that fits.</p><button type="button" class="cpp-link" onClick={() => setSheet('plans')}>Compare plans</button></div>
+            <div class="cpp-hiw-step"><span class="cpp-hiw-ic" aria-hidden="true">1</span><h4>Tell us about you</h4><p>Your household and the programs you want to apply for.</p></div>
+            <div class="cpp-hiw-step"><span class="cpp-hiw-ic" aria-hidden="true">2</span><h4>Verify your income</h4><p>Connect with Truv in minutes, or enter it by hand.</p><button type="button" class="cpp-link" onClick={() => setSheet('why-income')}>Why we ask</button></div>
+            <div class="cpp-hiw-step"><span class="cpp-hiw-ic" aria-hidden="true">3</span><h4>Pick your coverage</h4><p>Compare plans and enroll in the one that fits.</p><button type="button" class="cpp-link" onClick={() => setSheet('plans')}>Compare plans</button></div>
           </div>
         </div></section>
         <main class="cpp-scrollpage cpp-wrap">
@@ -1122,24 +1179,26 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
           // handoff. Closing it (✕ or the backdrop) reveals the chooser underneath (reopen the
           // bridge, enter manually, or send a link again).
           <div class="cpp-sheet-backdrop" onClick={closeHandoffModal}>
-            <div class="cpp-sheet cpp-handoff" role="dialog" aria-modal="true" aria-label="Finish on another device" onClick={e => e.stopPropagation()}>
+            <div class="cpp-sheet cpp-handoff" role="dialog" aria-modal="true" aria-label="Finish on another device" tabIndex={-1} ref={modalRef} onClick={e => e.stopPropagation()}>
               <div class="cpp-sheet-head">
                 <h3>Finish on another device</h3>
                 <button type="button" class="cpp-sheet-close" aria-label="Close" onClick={closeHandoffModal}>✕</button>
               </div>
               <div class="cpp-sheet-body">
                 <p>Short on time? We'll send a secure link so you can finish verifying your income on your phone or another device. It picks up right where you left off.</p>
-                <div class="cpp-send-via">
-                  {[['email', 'Email'], ['phone', 'Text']].map(([v, l]) => (
-                    <label key={v} class="cpp-check"><input type="radio" name="handoff-via" checked={sendVia === v}
-                      onChange={() => { setSendVia(v); setSendTo(v === 'email' ? f.email : f.phone); }} /><span>{l}</span></label>
-                  ))}
-                </div>
+                <fieldset class="cpp-send-via"><legend>How should we send the link?</legend>
+                  <div class="cpp-send-opts">
+                    {[['email', 'Email'], ['phone', 'Text']].map(([v, l]) => (
+                      <label key={v} class="cpp-check"><input type="radio" name="handoff-via" checked={sendVia === v}
+                        onChange={() => { setSendVia(v); setSendTo(v === 'email' ? f.email : f.phone); }} /><span>{l}</span></label>
+                    ))}
+                  </div>
+                </fieldset>
                 <label class="cpp-field cpp-handoff-field"><span>{sendVia === 'email' ? 'Email address' : 'Mobile number'}</span>
                   <input class="cpp-send-to" type={sendVia === 'email' ? 'email' : 'tel'} value={sendTo} onInput={e => setSendTo(e.currentTarget.value)}
                     placeholder={sendVia === 'email' ? 'name@domain.com' : '4155554193'} /></label>
                 <button type="button" class="cpp-btn cpp-handoff-send" onClick={sendToPhone} disabled={busy || !sendTo.trim()}>{busy ? 'Sending…' : 'Send link'}</button>
-                {stepMsg && <p class="cpp-handoff-msg" role="status">{stepMsg}</p>}
+                {stepMsg && <p class="cpp-handoff-msg" role="alert">{stepMsg}</p>}
               </div>
             </div>
           </div>
@@ -1153,9 +1212,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const blocked = i < 3 && !done[i] ? why[i] : null;
   return (
     <div class="cpp-portal" data-theme={app.theme}>{header}{titleBar}
-      <ol class="cpp-stepbar cpp-wrap">{STEP_TITLES.map((t, j) => <li key={t} class={j === i ? 'is-current' : status(j) === 'done' ? 'is-done' : ''}><span>Step {j + 1}</span>{t}</li>)}</ol>
+      <ol class="cpp-stepbar cpp-wrap">{STEP_TITLES.map((t, j) => <li key={t} class={j === i ? 'is-current' : status(j) === 'done' ? 'is-done' : ''} aria-current={j === i ? 'step' : undefined}><span>Step {j + 1}</span>{t}<span class="cpp-sr-only">{status(j) === 'done' ? ' (completed)' : status(j) === 'locked' ? ' (locked)' : j === i ? ' (current)' : ''}</span></li>)}</ol>
       <div class="cpp-slide-grid cpp-wrap">
-      <section class="cpp-section cpp-slide">
+      <main class="cpp-section cpp-slide">
         <h2>{i + 1}. {STEP_TITLES[i]}</h2>
         {bodies[i]}
         {i < 3 && (
@@ -1165,12 +1224,12 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
             <button type="button" class="cpp-btn" disabled={!!blocked} onClick={() => goto(i + 1)}>{i === 2 && deferred ? 'Continue without verifying here' : 'Continue'}</button>
           </div>
         )}
-        {i === 3 && (
+        {i === 3 && !app.submitted && (
           <div class="cpp-row cpp-slide-nav">
             <button type="button" class="cpp-btn-ghost" onClick={() => goto(2)}>Back</button>
           </div>
         )}
-      </section>
+      </main>
       {aside}
       </div>
       {footer}

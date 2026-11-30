@@ -16,6 +16,8 @@
   --cp-page: #f3f6f4;
   --cp-card: #ffffff;
   --cp-danger: #b3261e;
+  --cp-head-fg: #cfe0d8;   /* light text on the masthead/footer (agency-tinted) */
+  --cp-head-muted: #9fd3bd;
   --cp-font: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-family: var(--cp-font);
 }
@@ -29,6 +31,8 @@
   --cp-green-hover: #145890;
   --cp-gold: #e0a52e;
   --cp-page: #f1f6fb;
+  --cp-head-fg: #cdddf0;
+  --cp-head-muted: #a9c6e6;
 }
 .cpp-portal[data-theme="blue"] .cpp-case,
 .cpp-portal[data-theme="blue"] .cpp-result { background: #e8f1fa; }
@@ -80,7 +84,7 @@
 .cpp-variant { text-align: left; border: 1.5px solid var(--cp-border); border-radius: 10px; padding: 18px; background: var(--cp-card); cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s, box-shadow .15s, transform .15s; color: var(--cp-ink); position: relative; }
 .cpp-variant:hover { border-color: var(--cp-green); transform: translateY(-1px); }
 .cpp-variant.is-on { border-color: var(--cp-green); box-shadow: inset 0 0 0 1.5px var(--cp-green), 0 6px 18px rgba(6,66,50,.10); }
-.cpp-variant.is-on::after { content: '✓ Selected'; position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 700; color: var(--cp-green); }
+.cpp-variant.is-on::after { content: '✓ Selected'; position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 700; color: var(--cp-pick, var(--cp-green)); background: #fff; border-radius: 999px; padding: 3px 9px; box-shadow: 0 1px 4px rgba(16,24,40,.18); }
 .cpp-vtag { align-self: flex-start; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cp-green); background: #e8f2ec; border-radius: 4px; padding: 2px 8px; margin-top: 4px; }
 .cpp-vname { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
 .cpp-vagency { font-size: 12px; color: var(--cp-mute); }
@@ -93,6 +97,13 @@
 .cpp-variant[data-theme="blue"] .cpp-vt-truv { fill: #d7e8f6; stroke: #1a6db0; }
 .cpp-variant[data-theme="blue"] .cpp-vt-truvline, .cpp-variant[data-theme="blue"] .cpp-vt-btn { fill: #1a6db0; }
 .cpp-variant[data-theme="blue"] .cpp-vt-dialog { stroke: #1a6db0; }
+/* Green card: mirror the blue override so the inline card keeps its agency tint on the Checkr
+   picker (the .cpp-start scope otherwise paints its accents Checkr off-black). */
+.cpp-variant[data-theme="green"] { --cp-green: #0b6b47; --cp-green-hover: #08543a; }
+.cpp-variant[data-theme="green"] .cpp-vtag { color: #0b6b47; background: #e8f2ec; }
+.cpp-variant[data-theme="green"] .cpp-vt-truv { fill: #cfe6da; stroke: #0b6b47; }
+.cpp-variant[data-theme="green"] .cpp-vt-truvline, .cpp-variant[data-theme="green"] .cpp-vt-btn { fill: #0b6b47; }
+.cpp-variant[data-theme="green"] .cpp-vt-dialog { stroke: #0b6b47; }
 
 /* Variant thumbnail (inline SVG wireframe). */
 .cpp-vthumb { width: 100%; height: auto; display: block; border-radius: 8px; background: #eef2f0; border: 1px solid var(--cp-border); }
@@ -117,7 +128,7 @@
 /* ---------- Shared controls (enterprise-gov: squared, tracked) ---------- */
 .cpp-btn { background: var(--cp-green); color: #fff; border: 0; border-radius: 4px; padding: 12px 24px; font-family: var(--cp-font); font-weight: 700; font-size: 14px; letter-spacing: .01em; cursor: pointer; transition: background-color .15s; }
 .cpp-btn:hover:not(:disabled) { background: var(--cp-green-hover); }
-.cpp-btn:disabled { background: #b4c3bb; color: #fff; cursor: not-allowed; }
+.cpp-btn:disabled { background: #e4ebe7; color: #8a978f; cursor: not-allowed; }
 .cpp-btn-ghost { background: #fff; color: var(--cp-green); border: 1.5px solid var(--cp-green); border-radius: 4px; padding: 10.5px 20px; font-family: var(--cp-font); font-weight: 700; font-size: 14px; cursor: pointer; transition: background-color .15s; }
 .cpp-btn-ghost:hover:not(:disabled) { background: #eef5f1; }
 .cpp-btn-ghost:disabled { color: #9fb0a8; border-color: var(--cp-border); cursor: not-allowed; }
@@ -134,9 +145,9 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 
 /* Government masthead */
 .cpp-masthead { background: var(--cp-head); color: #fff; }
-.cpp-govbar { background: var(--cp-govbar); color: #cfe0d8; font-size: 12px; }
+.cpp-govbar { background: var(--cp-govbar); color: var(--cp-head-fg); font-size: 12px; }
 .cpp-govbar .cpp-wrap { padding-top: 5px; padding-bottom: 5px; }
-.cpp-lock { color: #9fd3bd; }
+.cpp-lock { color: var(--cp-head-muted); }
 .cpp-agency-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
 .cpp-brand { display: flex; align-items: center; gap: 12px; }
 .cpp-seal { width: 42px; height: 42px; flex: none; }
@@ -146,8 +157,8 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-seal-star { fill: var(--cp-gold); }
 .cpp-brand-txt { display: flex; flex-direction: column; line-height: 1.15; }
 .cpp-brand-txt strong { font-size: 18px; font-weight: 800; letter-spacing: .01em; }
-.cpp-brand-txt small { font-size: 12px; color: #bfd6cc; }
-.cpp-util { display: flex; align-items: center; gap: 18px; font-size: 13px; color: #d7e6de; }
+.cpp-brand-txt small { font-size: 12px; color: var(--cp-head-fg); }
+.cpp-util { display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--cp-head-fg); }
 .cpp-util .cpp-signed { color: #fff; font-weight: 600; border-left: 1px solid rgba(255,255,255,.25); padding-left: 18px; }
 
 .cpp-titlebar { background: var(--cp-card); border-bottom: 1px solid var(--cp-border); padding: 22px 0; }
@@ -159,9 +170,9 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-case small { grid-column: 1 / -1; font-size: 12px; color: var(--cp-mute); margin-top: 2px; }
 
 /* Step bar + stepped layout */
-.cpp-stepbar { display: flex; gap: 8px; max-width: 1060px; margin: 24px auto 16px; padding: 0 24px; list-style: none; font-size: 12px; font-weight: 700; color: #9aa8a1; width: 100%; box-sizing: border-box; }
+.cpp-stepbar { display: flex; gap: 8px; max-width: 1060px; margin: 24px auto 16px; padding: 0 24px; list-style: none; font-size: 12px; font-weight: 700; color: var(--cp-mute); width: 100%; box-sizing: border-box; }
 .cpp-stepbar li { flex: 1; border-top: 3px solid var(--cp-border); padding-top: 6px; }
-.cpp-stepbar li span { display: block; font-weight: 500; color: #9aa8a1; font-size: 11px; }
+.cpp-stepbar li span { display: block; font-weight: 500; color: var(--cp-mute); font-size: 11px; }
 .cpp-stepbar li.is-done { border-top-color: var(--cp-green); color: var(--cp-ink); }
 .cpp-stepbar li.is-current { border-top-color: var(--cp-gold); color: var(--cp-ink); }
 .cpp-slide-grid { display: grid; grid-template-columns: 1fr 290px; gap: 24px; align-items: start; margin-bottom: 36px; }
@@ -177,7 +188,7 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-aside h3 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cp-mute); margin: 0 0 14px; }
 .cpp-checklist { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
 .cpp-checklist li { display: flex; align-items: center; gap: 10px; color: var(--cp-ink); }
-.cpp-checklist li.is-locked { color: #9aa8a1; }
+.cpp-checklist li.is-locked { color: var(--cp-mute); }
 .cpp-dot { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #b4c3bb; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .cpp-checklist li.is-done .cpp-dot { background: var(--cp-green); color: #fff; border-color: var(--cp-green); }
 .cpp-checklist li.is-here { font-weight: 700; }
@@ -186,20 +197,20 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-aside .cpp-controls { margin: 0; padding: 16px 0 0; border-top: 1px solid var(--cp-border); flex-direction: column; align-items: flex-start; gap: 10px; }
 
 /* Footer */
-.cpp-portal-foot { margin-top: auto; background: var(--cp-head); color: #bfd6cc; font-size: 12.5px; padding: 26px 0; }
+.cpp-portal-foot { margin-top: auto; background: var(--cp-head); color: var(--cp-head-fg); font-size: 12.5px; padding: 26px 0; }
 .cpp-foot-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px 32px; align-items: start; }
 .cpp-foot-brand strong { display: block; color: #fff; font-size: 15px; font-weight: 800; margin-bottom: 4px; }
 .cpp-foot-brand p { margin: 0; line-height: 1.5; }
 .cpp-foot-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.cpp-foot-links span { color: #d7e6de; }
-.cpp-foot-stamp { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.14); padding-top: 12px; margin-top: 6px; color: #9fb8ac; font-variant-numeric: tabular-nums; }
+.cpp-foot-links span { color: var(--cp-head-fg); }
+.cpp-foot-stamp { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.14); padding-top: 12px; margin-top: 6px; color: var(--cp-head-muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- Form bits ---------- */
 .cpp-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .cpp-fields > p { grid-column: 1 / -1; margin: 0; }
 .cpp-field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; }
 .cpp-field input { border: 1px solid #b4c3bb; border-radius: 4px; padding: 10px 11px; font-size: 14px; font-weight: 400; font-family: var(--cp-font); }
-.cpp-field input:focus { outline: 2px solid rgba(11,107,71,.3); border-color: var(--cp-green); }
+.cpp-field input:focus-visible { outline: 2px solid var(--cp-green); outline-offset: 1px; border-color: var(--cp-green); }
 .cpp-field input:disabled { background: var(--cp-page); }
 .cpp-note { font-size: 12px; color: var(--cp-mute); margin: -4px 0 0; }
 .cpp-programs p { margin: 0 0 8px; font-size: 14px; }
@@ -217,7 +228,9 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 
 /* Income step: the Truv embed is the content, with one row of escapes beneath it. */
 .cpp-income { display: flex; flex-direction: column; gap: 14px; }
+.cpp-inline-wrap { position: relative; }
 .cpp-inline-body { min-height: 420px; border-radius: 8px; overflow: hidden; }
+.cpp-inline-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; color: var(--cp-mute); pointer-events: none; }
 .cpp-inline-body iframe { width: 100%; border: 0; }
 .cpp-inline-body[data-loading="true"] { background: var(--cp-page); }
 .cpp-inline-body[data-sized="fallback"] { max-height: 720px; overflow-y: auto; }
@@ -230,7 +243,9 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-send { padding: 16px; background: var(--cp-page); border: 1px solid var(--cp-border); border-radius: 8px; }
 .cpp-send p { margin: 0 0 10px; }
 .cpp-send .cpp-row { margin-top: 0; }
-.cpp-send-via { display: flex; gap: 18px; margin-bottom: 10px; }
+.cpp-send-via { border: 0; margin: 0 0 10px; padding: 0; min-inline-size: 0; }
+.cpp-send-via legend { padding: 0; font-size: 14px; font-weight: 600; color: var(--cp-ink); margin-bottom: 8px; }
+.cpp-send-opts { display: flex; gap: 18px; }
 .cpp-send-to { flex: 1; min-width: 0; font: inherit; border: 1px solid #b4c3bb; border-radius: 4px; padding: 10px 12px; background: #fff; }
 .cpp-phone { padding: 22px; border: 1px solid var(--cp-border); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; background: var(--cp-card); }
 .cpp-phone h3 { margin: 0; font-size: 18px; font-weight: 700; }
@@ -247,7 +262,7 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-manual-head p { margin: 0; }
 .cpp-manual-sect h4 { font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--cp-mute); margin: 0 0 10px; }
 .cpp-field select { border: 1px solid #b4c3bb; border-radius: 4px; padding: 10px 11px; font-size: 14px; font-weight: 400; font-family: var(--cp-font); background: #fff; }
-.cpp-field select:focus { outline: 2px solid rgba(11,107,71,.3); border-color: var(--cp-green); }
+.cpp-field select:focus-visible { outline: 2px solid var(--cp-green); outline-offset: 1px; border-color: var(--cp-green); }
 .cpp-doc-drop { display: flex; align-items: center; gap: 12px; border: 1.5px dashed #b4c3bb; border-radius: 8px; padding: 14px 16px; cursor: pointer; font-size: 13.5px; color: var(--cp-mute); background: #fbfdfc; }
 .cpp-doc-drop:hover { border-color: var(--cp-green); }
 .cpp-doc-drop input[type="file"] { flex: none; max-width: 190px; }
@@ -286,7 +301,7 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 /* ---------- Button-driven chrome (button/dialog variant: HealthReach marketplace) ----------
    Real buttons that open overlays, so the portal reads as a button-and-modal UI and Truv's
    dialog is just one more thing opened the same way. Only rendered in the button variant. */
-.cpp-util-btn { background: none; border: 0; padding: 4px 8px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; border-radius: 4px; transition: background-color .15s; }
+.cpp-util-btn { background: none; border: 0; padding: 4px 8px; min-height: 28px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; border-radius: 4px; transition: background-color .15s; }
 .cpp-util-btn:hover { background: rgba(255,255,255,.16); color: #fff; }
 .cpp-util-chat::before { content: '💬'; margin-right: 5px; font-size: 11px; }
 
@@ -299,7 +314,7 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-sheet { width: 100%; max-width: 420px; background: var(--cp-card); border-radius: 10px; box-shadow: 0 18px 50px rgba(7,20,40,.32); overflow: hidden; }
 .cpp-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--cp-border); }
 .cpp-sheet-head h3 { margin: 0; font-family: var(--cp-font); font-size: 17px; font-weight: 700; color: var(--cp-ink); }
-.cpp-sheet-close { background: none; border: 0; font-size: 15px; line-height: 1; color: var(--cp-mute); cursor: pointer; padding: 5px; border-radius: 4px; }
+.cpp-sheet-close { background: none; border: 0; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; color: var(--cp-mute); cursor: pointer; border-radius: 6px; }
 .cpp-sheet-close:hover { background: var(--cp-page); color: var(--cp-ink); }
 .cpp-sheet-body { padding: 16px 18px; font-size: 14px; line-height: 1.55; color: var(--cp-ink); }
 .cpp-sheet-body p { margin: 0 0 10px; }
@@ -377,3 +392,15 @@ html:has(.cpp-portal), body:has(.cpp-portal) { height: 100%; background: var(--c
 .cpp-handoff-field { margin-bottom: 14px; }
 .cpp-handoff-send { width: 100%; }
 .cpp-handoff-msg { margin: 12px 0 0; font-size: 13px; color: var(--cp-danger); }
+
+/* ---------- Accessibility helpers ---------- */
+.cpp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Visible, themed focus ring on the portal (the inherited Checkr aqua ring is too faint on the
+   light gov surfaces); both green and blue pass 3:1 on white. The Checkr aqua stays on .cpp-start. */
+.cpp-portal :focus-visible { outline: 2px solid var(--cp-green); outline-offset: 2px; }
+/* The global .cpp-link margin-right doubles the gap in flex rows; remove it where gap governs. */
+.cpp-chooser .cpp-link, .cpp-escapes .cpp-link, .cpp-sticky-btns .cpp-link, .cpp-result .cpp-link, .cpp-manual-foot .cpp-link { margin-right: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .cpp-start, .cpp-portal, .cpp-start *, .cpp-portal * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .cpp-variant:hover, .cpp-tile:hover { transform: none; }
+}

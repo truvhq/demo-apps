@@ -144,7 +144,7 @@ export function CPReportResults({ reportData, reportLoading, reportError, produc
   return (
     <div class={`${maxWidth} mx-auto`}>
       <h2 class="text-[28px] font-semibold tracking-[-0.02em] text-[#000000] mb-1.5">Verification Results</h2>
-      <p class="text-[15px] text-[#808080] leading-[1.5] mb-7">{productType} verification</p>
+      <p class="text-[15px] text-[#808080] leading-[1.5] mb-7">{({ income: 'Income and employment', income_assets: 'Income and assets', assets: 'Assets' }[productType] || 'Verification')} results</p>
       {reportData.income && <VoieReport report={reportData.income} />}
       {reportData.employment && <VoieReport report={reportData.employment} />}
       {reportData.assets && <AssetsReport report={reportData.assets} />}
