@@ -40,7 +40,7 @@ import { OrderWaitingScreen } from '../components/screens/index.js';
 import { navigate } from '../App.jsx';
 
 // --- Imports: scaffolding (steps config, product definitions, intro/results components) ---
-import { STEPS, CP_PRODUCTS, CPReportResults } from './scaffolding/customer-portal.jsx';
+import { cpSteps, CP_PRODUCTS, CPReportResults } from './scaffolding/customer-portal.jsx';
 import { CPStartScreen, CPPortal, PortalFrame, newApplication } from './scaffolding/customer-portal-portal.jsx';
 
 
@@ -108,7 +108,7 @@ export function CustomerPortalDemo({ screen, param }) {
   function exitRun(message) { stopPolling(); setRun(null); setNotice(message || ''); }
   // --- Render: screen routing ---
   return (
-    <Layout badge="Public Sector · Customer Portal" steps={STEPS} panel={panel} hidePanel={!screen && (!run || !showDetails)} theme="checkr">
+    <Layout badge="Public Sector · Customer Portal" steps={cpSteps(run?.app?.display)} panel={panel} hidePanel={!screen && (!run || !showDetails)} theme="checkr">
       {!screen && !run && (
         <CPStartScreen
           notice={notice}
