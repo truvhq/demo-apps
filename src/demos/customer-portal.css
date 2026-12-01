@@ -124,6 +124,12 @@
 .cpp-saved li { margin: 6px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .cpp-saved .cpp-link { margin-right: 0; }
 .cpp-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--cp-border); flex-wrap: wrap; }
+.cpp-foot-start { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.cpp-pick-hint { color: var(--cp-danger); font-size: 13px; font-weight: 600; }
+/* Start is gated until a variant is picked: greyed, but still clickable to surface the hint. */
+.cpp-start .cpp-btn.is-muted, .cpp-start .cpp-btn.is-muted:hover { background: #e4ebe7; color: #8a978f; cursor: not-allowed; }
+/* When they try to start without choosing, outline the two cards so the ask is unmistakable. */
+.cpp-vgrid.needs-pick .cpp-variant:not(.is-on) { border-color: var(--cp-danger); box-shadow: 0 0 0 1px var(--cp-danger); }
 
 /* ---------- Shared controls (enterprise-gov: squared, tracked) ---------- */
 .cpp-btn { background: var(--cp-green); color: #fff; border: 0; border-radius: 4px; padding: 12px 24px; font-family: var(--cp-font); font-weight: 700; font-size: 14px; letter-spacing: .01em; cursor: pointer; transition: background-color .15s; }

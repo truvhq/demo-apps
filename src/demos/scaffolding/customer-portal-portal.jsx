@@ -255,8 +255,11 @@ function StateSeal() {
 
 // --- Component: CPStartScreen. One choice: how Truv appears in the portal. ---
 export function CPStartScreen({ onStart, onResume, showDetails, setShowDetails, notice }) {
-  const [display, setDisplay] = useState(() => loadChoices().display);
-  useEffect(() => { saveChoices({ display }); }, [display]);
+  // No preselection: the applicant must choose how Truv appears before starting. We do not seed
+  // from loadChoices, so neither card is selected on load and the Start button is gated below.
+  const [display, setDisplay] = useState(null);
+  const [hint, setHint] = useState(false);
+  useEffect(() => { if (display) saveChoices({ display }); }, [display]);
   const [cases, setCases] = useState(loadCases);
   const [msg, setMsg] = useState(notice || '');
 
@@ -268,9 +271,9 @@ export function CPStartScreen({ onStart, onResume, showDetails, setShowDetails, 
         <p class="cpp-lede">A state-style benefits application with Truv embedded in the income step. Choose how Truv shows up, then run the applicant flow. Their answers decide what gets verified.</p>
 
         <h2 class="cpp-sect">Choose how Truv appears in your portal</h2>
-        <div class="cpp-vgrid">
+        <div class={`cpp-vgrid${hint && !display ? ' needs-pick' : ''}`}>
           {VARIANTS.map(v => (
-            <button type="button" key={v.id} data-theme={v.theme} class={`cpp-variant${display === v.display ? ' is-on' : ''}`} onClick={() => setDisplay(v.display)} aria-pressed={display === v.display}>
+            <button type="button" key={v.id} data-theme={v.theme} class={`cpp-variant${display === v.display ? ' is-on' : ''}`} onClick={() => { setDisplay(v.display); setHint(false); }} aria-pressed={display === v.display}>
               <VariantThumb id={v.id} />
               <span class="cpp-vtag">{v.tag}</span>
               <span class="cpp-vname">{v.name}</span>
@@ -306,7 +309,11 @@ export function CPStartScreen({ onStart, onResume, showDetails, setShowDetails, 
             <input type="checkbox" checked={showDetails} onChange={e => setShowDetails(e.currentTarget.checked)} />
             <span>Show integration details panel</span>
           </label>
-          <button type="button" class="cpp-btn" onClick={() => onStart({ display })}>Start the application</button>
+          <div class="cpp-foot-start">
+            {hint && !display && <span class="cpp-pick-hint" role="alert">Choose how Truv appears above to start.</span>}
+            <button type="button" class={`cpp-btn${display ? '' : ' is-muted'}`} aria-disabled={!display}
+              onClick={() => { if (!display) { setHint(true); return; } onStart({ display }); }}>Start the application</button>
+          </div>
         </div>
       </div>
     </div>
