@@ -394,6 +394,9 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   const [sheet, setSheet] = useState(null);
   // Dialog variant: the "finish on another device" popup (shown after backing out of the bridge).
   const [handoffModal, setHandoffModal] = useState(false);
+  // An explicit retry trigger: bumping it re-runs the mount effect even when no other dependency
+  // changed, so "Reopen verification" / "Connect instead" retry a launch that failed to open.
+  const [relaunch, setRelaunch] = useState(0);
   const [sendVia, setSendVia] = useState('email');
   const [sendTo, setSendTo] = useState('');
   const [handoffStatus, setHandoffStatus] = useState(null);
@@ -497,7 +500,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   useEffect(() => {
     if (shouldMount && !bridgeOpen && !mounting.current && !app.dialogClosed) mount();
     if (!shouldMount && bridgeOpen) closeBridge();
-  }, [shouldMount, app.orderId, app.dialogClosed, handoff?.here]);
+  }, [shouldMount, app.orderId, app.dialogClosed, handoff?.here, relaunch]);
   // shouldMount includes !away: saving leaves the screen (and the inline container), so
   // coming back is a false -> true change that remounts the saved order.
 
@@ -764,7 +767,15 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
   // bridge_token, no new order) by closing the form and letting the mount effect reopen it.
   // Connecting replaces manual entry: clear the typed values so the embed/dialog reopens (it is
   // gated out while a manual entry stands) and reinitializes the same order.
-  function connectInstead() { setManualOpen(false); patch({ manual: null, dialogOpened: true, dialogClosed: false }); }
+  function connectInstead() {
+    setManualOpen(false);
+    setRelaunch(n => n + 1);
+    // From a phone hand-off, bring the order back here so the embed can reconnect it (handoff.here
+    // gates shouldMount); otherwise just reopen the original order. Either way, drop the manual entry.
+    patch(handoff
+      ? { manual: null, handoff: { ...handoff, here: true }, dialogOpened: true, dialogClosed: false }
+      : { manual: null, dialogOpened: true, dialogClosed: false });
+  }
   // Keep what was typed and move on; a filled pay amount or an attached document counts as
   // "deferred" (done for this step), the same as handing off to the phone.
   function useManual() {
@@ -979,7 +990,7 @@ export function CPPortal({ initial, onEvent, onOrder, onExit, win = window }) {
               <>
                 <p><strong>You closed Truv before finishing.</strong> Pick up where you left off:</p>
                 <div class="cpp-chooser">
-                  <button type="button" class="cpp-btn" onClick={() => patch({ dialogClosed: false })}>Reopen verification</button>
+                  <button type="button" class="cpp-btn" onClick={() => { setRelaunch(n => n + 1); patch({ dialogClosed: false }); }}>Reopen verification</button>
                   <button type="button" class="cpp-btn-ghost" onClick={openHandoffModal} disabled={busy || signingIn}>Finish on another device</button>
                   <button type="button" class="cpp-link" onClick={openManual}>{manualLabel}</button>
                 </div>
