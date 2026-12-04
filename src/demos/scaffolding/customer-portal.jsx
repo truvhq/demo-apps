@@ -22,7 +22,21 @@ import { IncomeInsightsReport } from '../../components/reports/IncomeInsightsRep
 // --- Imports: Mermaid diagrams (one per product bundle) ---
 import { CP_DIAGRAMS } from '../../diagrams/customer-portal.js';
 
-// --- Config: step definitions for the sidebar Guide tab ---
+// Step 2 ("Applicant completes verification") reads differently per variant: the inline variant
+// mounts the order page into the step; the button variant opens it as a dialog on a click.
+const STEP2_TAIL = '<p>The portal advances only on <code>onEvent(\'COMPLETED\', payload, \'order\')</code>, after self-certification where enabled, then closes the order page itself. <code>onSuccess</code> and <code>onClose</code> are logged but not used as the gate.</p>'
+  + '<p>Sandbox credentials: <code>goodlogin</code> / <code>goodpassword</code></p>'
+  + '<p><a href="https://docs.truv.com/developers/best-practices/embedded-orders" target="_blank">Embedded Orders best practices →</a></p>';
+const STEP2_INLINE = '<p>The order page renders when the income step loads, with no button in front of it.</p>'
+  + '<pre>TruvBridge.init({\n  bridgeToken, isOrder: true,\n  position: { type: \'inline\', container }\n}).open()</pre>'
+  + '<p>Beneath it: an <em>Enter income manually</em> link, hidden on <code>onEvent(\'SUCCESS\', payload, \'bridge\')</code>, and <em>Email or text me this link</em> (next step).</p>'
+  + STEP2_TAIL;
+const STEP2_DIALOG = '<p>The applicant clicks <em>Verify my income</em>, and the order page opens as a dialog over the portal, matching a host UI whose own buttons open modals.</p>'
+  + '<pre>TruvBridge.init({\n  bridgeToken, isOrder: true,\n  position: { type: \'dialog\' }\n}).open()</pre>'
+  + '<p>Close it before finishing and a chooser offers three ways back: reopen, finish on another device (email or text), or enter income manually. Truv\'s own close is hidden by the template, so a <em>Finish later</em> control is placed over the dialog.</p>'
+  + STEP2_TAIL;
+
+// --- Config: step definitions for the sidebar Guide tab (inline variant is the default) ---
 export const STEPS = [
   {
     title: 'Agency creates the order',
@@ -35,12 +49,7 @@ export const STEPS = [
   },
   {
     title: 'Applicant completes verification',
-    guide: '<p>The order page renders when the income step loads, with no button in front of it.</p>'
-      + '<pre>TruvBridge.init({\n  bridgeToken, isOrder: true,\n  position: { type: \'inline\', container }\n  // full-dialog fallback: { type: \'dialog\' }\n}).open()</pre>'
-      + '<p>Beneath it: an <em>Enter income manually</em> link, hidden on <code>onEvent(\'SUCCESS\', payload, \'bridge\')</code>, and <em>Email or text me this link</em> (next step).</p>'
-      + '<p>The portal advances only on <code>onEvent(\'COMPLETED\', payload, \'order\')</code>, after self-certification where enabled, then closes the order page itself. <code>onSuccess</code> and <code>onClose</code> are logged but not used as the gate.</p>'
-      + '<p>Sandbox credentials: <code>goodlogin</code> / <code>goodpassword</code></p>'
-      + '<p><a href="https://docs.truv.com/developers/best-practices/embedded-orders" target="_blank">Embedded Orders best practices →</a></p>',
+    guide: STEP2_INLINE,
   },
   {
     title: 'Hand off to the applicant\'s phone',
@@ -63,6 +72,13 @@ export const STEPS = [
       + '<p><a href="https://docs.truv.com/api-reference/user-income-and-employment-reports/users_reports" target="_blank">Reports API →</a></p>',
   },
 ];
+
+// Variant-aware steps for the Guide panel: the button (dialog) variant gets the dialog narrative
+// for step 2; everything else is shared. The inline variant uses STEPS unchanged.
+export function cpSteps(display = 'inline') {
+  if (display !== 'dialog') return STEPS;
+  return STEPS.map((s, i) => (i === 1 ? { ...s, guide: STEP2_DIALOG } : s));
+}
 
 // --- Config: product bundles for the customer portal. Each maps to one or more Truv products. ---
 export const CP_PRODUCTS = [
@@ -144,7 +160,7 @@ export function CPReportResults({ reportData, reportLoading, reportError, produc
   return (
     <div class={`${maxWidth} mx-auto`}>
       <h2 class="text-[28px] font-semibold tracking-[-0.02em] text-[#000000] mb-1.5">Verification Results</h2>
-      <p class="text-[15px] text-[#808080] leading-[1.5] mb-7">{productType} verification</p>
+      <p class="text-[15px] text-[#808080] leading-[1.5] mb-7">{({ income: 'Income and employment', income_assets: 'Income and assets', assets: 'Assets' }[productType] || 'Verification')} results</p>
       {reportData.income && <VoieReport report={reportData.income} />}
       {reportData.employment && <VoieReport report={reportData.employment} />}
       {reportData.assets && <AssetsReport report={reportData.assets} />}
