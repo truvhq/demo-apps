@@ -124,10 +124,16 @@ export default function bridgeRoutes({ truv, db, apiLogger }) {
 
       const { linkId } = req.params;
       const result = await truvClient.getLinkInfo(linkId);
-      apiLogger.logApiCall({ userId: req.query.user_id || null, method: 'GET', endpoint: `/v1/links/${linkId}/`, responseBody: result.data, statusCode: result.statusCode, durationMs: result.durationMs });
-      if (result.statusCode >= 400) return res.status(result.statusCode).json({ error: 'Failed to fetch link', details: result.data });
       const d = result.data || {};
-      res.json({ id: d.id || linkId, company_mapping: d.company_mapping || null, provider: d.provider || null });
+      // Only non-sensitive identity fields are returned AND logged - never the access_token.
+      const safe = { id: d.id || linkId, company_mapping: d.company_mapping || null, provider: d.provider || null };
+      // Attribute the log entry to a user only when this session owns it, so a spoofed
+      // ?user_id can't inject rows into another visitor's activity panel.
+      const reqUserId = req.query.user_id || null;
+      const userId = (reqUserId && req.session && db && db.sessionOwnsUser && db.sessionOwnsUser(req.session.id, reqUserId)) ? reqUserId : null;
+      apiLogger.logApiCall({ userId, method: 'GET', endpoint: `/v1/links/${linkId}/`, responseBody: safe, statusCode: result.statusCode, durationMs: result.durationMs });
+      if (result.statusCode >= 400) return res.status(result.statusCode).json({ error: 'Failed to fetch link', details: d.error || d });
+      res.json(safe);
     } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
   });
 
