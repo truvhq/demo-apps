@@ -13,7 +13,7 @@ import * as db from './db.js';
 
 // Set of JSON keys whose values should be redacted before storage.
 // Values are masked to show only the last 4 characters (or fully masked if shorter).
-const REDACTED_KEYS = new Set(['ssn', 'email', 'phone', 'date_of_birth', 'social_security_number']);
+const REDACTED_KEYS = new Set(['ssn', 'email', 'phone', 'date_of_birth', 'social_security_number', 'access_token']);
 
 // Recursively walks a JSON structure and masks values for any key in REDACTED_KEYS.
 // Arrays and nested objects are traversed. Primitive non-matching values pass through.
