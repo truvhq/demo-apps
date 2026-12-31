@@ -502,11 +502,11 @@ export default function renewalsRefreshRoutes({ truv, db, apiLogger, reportDelay
       orderId: refreshOrderId, truvOrderId: truvData.id, userId,
       demoId: RENEWALS_DEMO_ID,
       bridgeToken: truvData.bridge_token, shareUrl: truvData.share_url,
-      status: truvData.status || 'created', rawResponse: truvData,
+      status: truvData.status || 'created', rawResponse: truvData, clientId: original.client_id,
     });
     db.updateOrder(refreshOrderId, { product_type: products.join('_') });
     // Authorizes this session to poll logs/webhooks for the user in hosted mode.
-    db.recordSessionUser(sessionId, userId);
+    db.recordSessionUser(sessionId, userId, original.client_id);
 
     return { statusCode: 200, payload: {
       order_id: refreshOrderId,
@@ -780,7 +780,7 @@ export default function renewalsRefreshRoutes({ truv, db, apiLogger, reportDelay
       });
       if (result.statusCode >= 400) return res.status(result.statusCode).json({ error: 'Failed to create update-mode bridge token', details: result.data });
 
-      db.recordSessionUser(req.session?.id, userId);
+      db.recordSessionUser(req.session?.id, userId, req.session?.clientId);
       res.json({ bridge_token: result.data?.bridge_token || null, user_id: userId, suborder_id: row.id, product_type: productType, mode: 'update', token_from: tokenFrom });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error', detail: err?.message }); }
   });

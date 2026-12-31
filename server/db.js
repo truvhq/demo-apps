@@ -117,6 +117,9 @@ export function initDb() {
   try { conn.exec('ALTER TABLE api_logs ADD COLUMN user_id TEXT'); } catch {}
   try { conn.exec('ALTER TABLE orders ADD COLUMN product_type TEXT'); } catch {}
   try { conn.exec('ALTER TABLE document_collections ADD COLUMN user_id TEXT'); } catch {}
+  try { conn.exec('ALTER TABLE orders ADD COLUMN client_id TEXT'); } catch {}
+  try { conn.exec('ALTER TABLE document_collections ADD COLUMN client_id TEXT'); } catch {}
+  try { conn.exec('ALTER TABLE session_users ADD COLUMN client_id TEXT'); } catch {}
 }
 
 // Generates a short random ID for local records (not sent to Truv)
@@ -128,11 +131,11 @@ export function generateId() {
 // Orders track the lifecycle of a Truv verification request (created -> completed).
 
 // Inserts a new order row and returns the created record.
-export function createOrder({ orderId, truvOrderId, userId, demoId, bridgeToken, shareUrl, status = 'created', rawResponse }) {
+export function createOrder({ orderId, truvOrderId, userId, demoId, bridgeToken, shareUrl, status = 'created', rawResponse, clientId }) {
   const conn = getDb();
   conn.prepare(
-    'INSERT INTO orders (id, truv_order_id, user_id, demo_id, bridge_token, share_url, status, raw_response) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(orderId, truvOrderId || null, userId || null, demoId || null, bridgeToken || null, shareUrl || null, status, rawResponse ? JSON.stringify(rawResponse) : null);
+    'INSERT INTO orders (id, truv_order_id, user_id, demo_id, bridge_token, share_url, status, raw_response, client_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(orderId, truvOrderId || null, userId || null, demoId || null, bridgeToken || null, shareUrl || null, status, rawResponse ? JSON.stringify(rawResponse) : null, clientId || null);
   return conn.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
 }
 
@@ -216,9 +219,18 @@ export function getWebhookEventsByUserId(userId) {
 // Records that a session minted/owns a Truv user_id so the per-user polling
 // endpoints can authorize reads. No-op if either id is missing (e.g. local mode
 // has no session). Idempotent.
-export function recordSessionUser(sessionId, userId) {
+export function recordSessionUser(sessionId, userId, clientId) {
   if (!sessionId || !userId) return;
-  getDb().prepare('INSERT OR IGNORE INTO session_users (session_id, user_id) VALUES (?, ?)').run(sessionId, userId);
+  getDb().prepare('INSERT OR IGNORE INTO session_users (session_id, user_id, client_id) VALUES (?, ?, ?)').run(sessionId, userId, clientId || null);
+}
+
+// True if a Truv account other than clientId already holds data for this user_id.
+export function userBelongsToOtherAccount(userId, clientId) {
+  return !!getDb().prepare(`
+    SELECT 1 FROM session_users WHERE user_id = @userId AND client_id != @clientId
+    UNION ALL SELECT 1 FROM orders WHERE user_id = @userId AND client_id != @clientId
+    UNION ALL SELECT 1 FROM document_collections WHERE user_id = @userId AND client_id != @clientId
+  `).get({ userId, clientId });
 }
 
 // True if the given session owns the given user_id.
@@ -273,11 +285,11 @@ export function getReport(orderId, reportType) {
 // Tracks document upload collections for paystub/W2 verification flows.
 
 // Inserts a new document collection record and returns it.
-export function createDocCollection({ collectionId, truvCollectionId, userId, demoId, status = 'created', rawResponse }) {
+export function createDocCollection({ collectionId, truvCollectionId, userId, demoId, status = 'created', rawResponse, clientId }) {
   const conn = getDb();
   conn.prepare(
-    'INSERT INTO document_collections (id, truv_collection_id, user_id, demo_id, status, raw_response) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(collectionId, truvCollectionId || null, userId || null, demoId || null, status, rawResponse ? JSON.stringify(rawResponse) : null);
+    'INSERT INTO document_collections (id, truv_collection_id, user_id, demo_id, status, raw_response, client_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run(collectionId, truvCollectionId || null, userId || null, demoId || null, status, rawResponse ? JSON.stringify(rawResponse) : null, clientId || null);
   return conn.prepare('SELECT * FROM document_collections WHERE id = ?').get(collectionId);
 }
 

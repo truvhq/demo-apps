@@ -70,7 +70,7 @@ beforeAll(async () => {
   // Express app with the orders router
   app = express();
   app.use(express.json());
-  app.use(ordersRoutes({ truv, db, apiLogger }));
+  app.use(ordersRoutes({ truv, db, apiLogger, localMode: true }));
 
   // Start a real HTTP server on an ephemeral port
   await new Promise((resolve) => {

@@ -449,7 +449,7 @@ describe('trying several logins in one order', () => {
     servers.push(server);
     await new Promise(r => server.listen(0, '127.0.0.1', r));
     await send(`http://127.0.0.1:${server.address().port}`, 'POST', '/api/sandbox/run', { login: 'a', password: 'p' });
-    expect(db.recordSessionUser).toHaveBeenCalledWith('sess1', 'u1');
+    expect(db.recordSessionUser).toHaveBeenCalledWith('sess1', 'u1', undefined);
   });
 });
 

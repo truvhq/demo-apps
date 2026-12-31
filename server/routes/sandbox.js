@@ -299,7 +299,7 @@ export default function sandboxRoutes({ truv, db }) {
       const order = await traced(calls, () => c.createOrder({ product_type: product, first_name: 'Test', last_name: 'Login', ...(several ? { employers: names.map(company_name => ({ company_name })) } : {}) }), 'POST', '/v1/orders/');
       if (order.statusCode >= 400) return envelope(res, order, calls);
       const ids = { order_id: order.data?.id, user_id: order.data?.user_id };
-      db?.recordSessionUser(req.session?.id, ids.user_id);
+      db?.recordSessionUser(req.session?.id, ids.user_id, req.session?.clientId);
       if (mode === 'widget') {
         if (!order.data?.bridge_token) return res.json({ status: 502, data: { error: { code: 'no_bridge_token', message: 'Truv created the order but returned no token to open Bridge with.' } }, calls });
         return res.json({ status: 201, data: { ...ids, bridge_token: order.data.bridge_token }, calls });
@@ -382,7 +382,7 @@ export default function sandboxRoutes({ truv, db }) {
       const r = await traced(calls, () => c.createRefreshOrder(req.params.orderId, body), 'POST', `/v1/orders/${req.params.orderId}/`, body);
       if (r.statusCode >= 400) return envelope(res, r, calls);
       // Only the user Truv names is recorded as this session's: the one in the request is not checked against the order.
-      if (r.data?.user_id) db?.recordSessionUser(req.session?.id, r.data.user_id);
+      if (r.data?.user_id) db?.recordSessionUser(req.session?.id, r.data.user_id, req.session?.clientId);
       res.json({ status: r.statusCode, data: { order_id: r.data?.id, user_id: r.data?.user_id || userId, product }, calls });
     } catch (err) { fail(res, err); }
   });

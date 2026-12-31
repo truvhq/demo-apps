@@ -50,7 +50,7 @@ export default function bridgeRoutes({ truv, db, apiLogger }) {
       apiLogger.logApiCall({ userId, method: 'POST', endpoint: '/v1/users/', requestBody: { product_type: pt }, responseBody: userResult.data, statusCode: userResult.statusCode, durationMs: userResult.durationMs });
       if (userResult.statusCode >= 400 || !userId) return res.status(userResult.statusCode || 500).json({ error: 'Failed to create user', details: userResult.data });
       // Record ownership so this session can poll the user's webhooks/logs.
-      db?.recordSessionUser(req.session?.id, userId);
+      db?.recordSessionUser(req.session?.id, userId, req.session?.clientId);
 
       // Step 2: Generate a bridge token for that user, passing product type and optional filters
       const tokenResult = await truvClient.createUserBridgeToken(userId, pt, { data_sources: ds, company_mapping_id: cmid, provider_id: pid });

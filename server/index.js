@@ -38,6 +38,7 @@ import sandboxRoutes from './routes/sandbox.js';
 import batchOrdersRoutes from './routes/batch-orders.js';
 import { recordBatchEvent } from './batch-events.js';
 import { errorHandler } from './lib/error-handler.js';
+import ownerGuard from './lib/owner-guard.js';
 
 // Local mode keeps one TruvClient built from your .env keys and uses it for
 // every request. (Hosted deployments build a client per visitor instead.)
@@ -116,10 +117,10 @@ app.get('/api/providers', async (req, res) => {
 // Truv API --> POST /api/webhooks/truv/:sessionId --> this handler.
 // The session id in the URL selects the secret used for HMAC verification, so
 // each customer's webhook is verified against their own session's secret.
-// Payload handling logic is identical to the legacy single-tenant version.
+// Unlike the legacy single-tenant route, it drops events about another account's user.
 let tunnelUrl = null;
 
-function processWebhookPayload(req) {
+function processWebhookPayload(req, clientId) {
   const payload = req.body;
   let userId = payload.user_id || null;
   const linkId = payload.link_id || null;
@@ -131,6 +132,11 @@ function processWebhookPayload(req) {
     recordBatchEvent(payload.batch_id, payload);
     return;
   }
+
+  // A webhook is signed with the sender's own secret, so its user_id proves nothing.
+  // Drop events about a user that another account holds.
+  const subject = userId || db.findUserByLinkInEvents(linkId);
+  if (clientId && subject && db.userBelongsToOtherAccount(subject, clientId)) return;
 
   // When an order completes, update its status in the local database
   if (userId && payload.event_type === 'order-status-updated' && payload.status === 'completed') {
@@ -145,7 +151,7 @@ function processWebhookPayload(req) {
 
   // The webhook arrived on this session's registered URL, so the session owns
   // this user_id — record it to authorize the per-user polling endpoints.
-  if (userId) db.recordSessionUser(req.params.sessionId, userId);
+  if (userId) db.recordSessionUser(req.params.sessionId, userId, clientId);
 
   apiLogger.pushWebhookEvent({ userId, webhookId: payload.webhook_id, eventType: payload.event_type, status: payload.status, payload });
 }
@@ -158,7 +164,7 @@ app.post('/api/webhooks/truv/:sessionId', (req, res) => {
   if (!sigMatch) { console.warn('Webhook signature mismatch'); return res.status(401).end(); }
 
   console.log(`Webhook[${req.params.sessionId.slice(0, 8)}]: ${req.body.event_type} (${req.body.status || '-'}) user=${req.body.user_id || '-'}`);
-  processWebhookPayload(req);
+  processWebhookPayload(req, session.clientId);
   res.status(200).end();
 });
 
@@ -242,7 +248,8 @@ app.use(sessionRoutes({
 // Each handler uses the per-request req.truv (set by the session middleware, or
 // by the local shim above). The shared local client is passed for convenience.
 const deps = { truv: localTruv, db, apiLogger };
-app.use(ordersRoutes(deps));
+if (!config.localMode) app.use(ownerGuard(deps));
+app.use(ordersRoutes({ ...deps, localMode: config.localMode }));
 app.use(reportsRoutes(deps));
 app.use(bridgeRoutes(deps));
 app.use(uploadDocumentsRoutes(deps));

@@ -44,7 +44,7 @@ describe('sessionMiddleware', () => {
     expect(req.truv).toBeInstanceOf(TruvClient);
     expect(req.truv.clientId).toBe('cid_1');
     expect(req.truv.secret).toBe('sec_1');
-    expect(req.session).toEqual({ id });
+    expect(req.session).toEqual({ id, clientId: 'cid_1' });
     expect(next).toHaveBeenCalled();
   });
 
