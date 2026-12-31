@@ -86,7 +86,7 @@ export default function uploadDocumentsRoutes({ truv, db, apiLogger }) {
         return res.status(result.statusCode).json({ error: 'Truv API error', details: truvData });
       }
 
-      db.createDocCollection({ collectionId, truvCollectionId: truvData.collection_id || truvData.id, userId, demoId: demo_id || 'upload-documents', status: truvData.status || 'created', rawResponse: truvData });
+      db.createDocCollection({ collectionId, truvCollectionId: truvData.collection_id || truvData.id, userId, demoId: demo_id || 'upload-documents', status: truvData.status || 'created', rawResponse: truvData, clientId: req.session?.clientId });
       apiLogger.logApiCall({ userId, method: 'POST', endpoint: '/v1/documents/collections/', requestBody: { documents: docsWithUser.map(d => ({ filename: d.filename, mime_type: d.mime_type, user_id: d.user_id })) }, responseBody: truvData, statusCode: result.statusCode, durationMs: result.durationMs });
       res.json({ collection_id: collectionId, truv_collection_id: truvData.collection_id || truvData.id, user_id: userId, status: truvData.status });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }

@@ -117,6 +117,8 @@ export function initDb() {
   try { conn.exec('ALTER TABLE api_logs ADD COLUMN user_id TEXT'); } catch {}
   try { conn.exec('ALTER TABLE orders ADD COLUMN product_type TEXT'); } catch {}
   try { conn.exec('ALTER TABLE document_collections ADD COLUMN user_id TEXT'); } catch {}
+  try { conn.exec('ALTER TABLE orders ADD COLUMN client_id TEXT'); } catch {}
+  try { conn.exec('ALTER TABLE document_collections ADD COLUMN client_id TEXT'); } catch {}
 }
 
 // Generates a short random ID for local records (not sent to Truv)
@@ -128,11 +130,11 @@ export function generateId() {
 // Orders track the lifecycle of a Truv verification request (created -> completed).
 
 // Inserts a new order row and returns the created record.
-export function createOrder({ orderId, truvOrderId, userId, demoId, bridgeToken, shareUrl, status = 'created', rawResponse }) {
+export function createOrder({ orderId, truvOrderId, userId, demoId, bridgeToken, shareUrl, status = 'created', rawResponse, clientId }) {
   const conn = getDb();
   conn.prepare(
-    'INSERT INTO orders (id, truv_order_id, user_id, demo_id, bridge_token, share_url, status, raw_response) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(orderId, truvOrderId || null, userId || null, demoId || null, bridgeToken || null, shareUrl || null, status, rawResponse ? JSON.stringify(rawResponse) : null);
+    'INSERT INTO orders (id, truv_order_id, user_id, demo_id, bridge_token, share_url, status, raw_response, client_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(orderId, truvOrderId || null, userId || null, demoId || null, bridgeToken || null, shareUrl || null, status, rawResponse ? JSON.stringify(rawResponse) : null, clientId || null);
   return conn.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
 }
 
@@ -273,11 +275,11 @@ export function getReport(orderId, reportType) {
 // Tracks document upload collections for paystub/W2 verification flows.
 
 // Inserts a new document collection record and returns it.
-export function createDocCollection({ collectionId, truvCollectionId, userId, demoId, status = 'created', rawResponse }) {
+export function createDocCollection({ collectionId, truvCollectionId, userId, demoId, status = 'created', rawResponse, clientId }) {
   const conn = getDb();
   conn.prepare(
-    'INSERT INTO document_collections (id, truv_collection_id, user_id, demo_id, status, raw_response) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(collectionId, truvCollectionId || null, userId || null, demoId || null, status, rawResponse ? JSON.stringify(rawResponse) : null);
+    'INSERT INTO document_collections (id, truv_collection_id, user_id, demo_id, status, raw_response, client_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run(collectionId, truvCollectionId || null, userId || null, demoId || null, status, rawResponse ? JSON.stringify(rawResponse) : null, clientId || null);
   return conn.prepare('SELECT * FROM document_collections WHERE id = ?').get(collectionId);
 }
 

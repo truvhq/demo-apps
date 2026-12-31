@@ -303,7 +303,7 @@ export function ConfigureScreen({ onSubmit, ssoError }) {
         {/* Trust footer below the card */}
         <div class="flex items-center justify-center gap-1.5 mt-5 text-[13px] text-[#808080] whitespace-nowrap">
           <Icons.shieldCheck size={12} />
-          <span>Kept in memory for this session. Never saved or logged.</span>
+          <span>Your secret is kept in memory only. Never saved or logged.</span>
         </div>
 
         {/* What you'll verify — a quiet preview of what the demos surface. */}

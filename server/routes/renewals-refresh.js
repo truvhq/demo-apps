@@ -502,7 +502,7 @@ export default function renewalsRefreshRoutes({ truv, db, apiLogger, reportDelay
       orderId: refreshOrderId, truvOrderId: truvData.id, userId,
       demoId: RENEWALS_DEMO_ID,
       bridgeToken: truvData.bridge_token, shareUrl: truvData.share_url,
-      status: truvData.status || 'created', rawResponse: truvData,
+      status: truvData.status || 'created', rawResponse: truvData, clientId: original.client_id,
     });
     db.updateOrder(refreshOrderId, { product_type: products.join('_') });
     // Authorizes this session to poll logs/webhooks for the user in hosted mode.

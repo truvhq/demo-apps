@@ -1,7 +1,7 @@
 /**
  * FILE SUMMARY: Per-request session resolution middleware
  * DATA FLOW: request --> sessionMiddleware --> req.truv (per-request TruvClient)
- *                                          --> req.session (id only)
+ *                                          --> req.session (id, clientId)
  * INTEGRATION PATTERN: Sits between cors and routes in server/index.js so all
  * downstream handlers can read req.truv. Handlers that require a session reject
  * the request with 401 when req.truv is null.
@@ -26,7 +26,7 @@ export function sessionMiddleware({ store, cookieSecret }) {
 
     store.touch(id);
     req.truv = new TruvClient({ clientId: record.clientId, secret: record.secret });
-    req.session = { id };
+    req.session = { id, clientId: record.clientId };
     next();
   };
 }

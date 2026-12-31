@@ -19,8 +19,10 @@ way.
 ## Hosted (bring-your-own credentials)
 
 In hosted mode each visitor pastes their own Truv API keys into a Configure
-screen on first visit. Credentials live only in the server's process memory for
-the session — nothing hits disk, logs, or the database. Each session registers
+screen on first visit. The secret lives only in the server's process memory for
+the session — it never hits disk, logs, or the database. The Client ID is saved
+with each stored order and document collection, which are served only to sessions
+signed in with the same Client ID. Each session registers
 its own webhook on the visitor's Truv account, so signatures and event delivery
 are isolated per visitor.
 

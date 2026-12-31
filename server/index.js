@@ -38,6 +38,7 @@ import sandboxRoutes from './routes/sandbox.js';
 import batchOrdersRoutes from './routes/batch-orders.js';
 import { recordBatchEvent } from './batch-events.js';
 import { errorHandler } from './lib/error-handler.js';
+import ownerGuard from './lib/owner-guard.js';
 
 // Local mode keeps one TruvClient built from your .env keys and uses it for
 // every request. (Hosted deployments build a client per visitor instead.)
@@ -242,7 +243,8 @@ app.use(sessionRoutes({
 // Each handler uses the per-request req.truv (set by the session middleware, or
 // by the local shim above). The shared local client is passed for convenience.
 const deps = { truv: localTruv, db, apiLogger };
-app.use(ordersRoutes(deps));
+if (!config.localMode) app.use(ownerGuard(deps));
+app.use(ordersRoutes({ ...deps, localMode: config.localMode }));
 app.use(reportsRoutes(deps));
 app.use(bridgeRoutes(deps));
 app.use(uploadDocumentsRoutes(deps));

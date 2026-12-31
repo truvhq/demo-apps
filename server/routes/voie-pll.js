@@ -142,7 +142,7 @@ export default function voiePllRoutes({ truv, db, apiLogger }) {
         orderId, truvOrderId: truvData.id, userId,
         demoId: PLL_DEMO_ID,
         bridgeToken: truvData.bridge_token, shareUrl: truvData.share_url,
-        status: truvData.status || 'created', rawResponse: truvData,
+        status: truvData.status || 'created', rawResponse: truvData, clientId: req.session?.clientId,
       });
       db.updateOrder(orderId, { product_type: 'income_pll_voie' });
 
@@ -311,7 +311,7 @@ export default function voiePllRoutes({ truv, db, apiLogger }) {
         orderId, truvOrderId: truvData.id, userId: truvData.user_id || userId,
         demoId: PLL_DEMO_ID,
         bridgeToken: truvData.bridge_token, shareUrl: truvData.share_url,
-        status: truvData.status || 'created', rawResponse: truvData,
+        status: truvData.status || 'created', rawResponse: truvData, clientId: req.session?.clientId,
       });
       db.updateOrder(orderId, { product_type: 'income_pll_pll' });
 

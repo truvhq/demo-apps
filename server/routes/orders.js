@@ -15,15 +15,17 @@ import { Router } from 'express';
 function safeParse(str) { try { return JSON.parse(str); } catch { return {}; } }
 
 // Factory function: receives shared dependencies (TruvClient, DB, logger) and returns a configured router
-export default function ordersRoutes({ truv, db, apiLogger }) {
+export default function ordersRoutes({ truv, db, apiLogger, localMode = false }) {
   const router = Router();
 
-  // GET /api/orders: List all orders, optionally filtered by demo_id.
+  // GET /api/orders: List the orders of the caller's Truv account (all orders in local mode), optionally filtered by demo_id.
   // Reads from SQLite only (no Truv API call). Returns parsed raw_response for each order.
   router.get('/api/orders', (req, res) => {
     try {
+      if (!localMode && !req.session) return res.status(401).json({ error: 'session_required' });
       const demoId = req.query.demo_id;
-      const orders = demoId ? db.getOrdersByDemoId(demoId) : db.getAllOrders();
+      const stored = demoId ? db.getOrdersByDemoId(demoId) : db.getAllOrders();
+      const orders = localMode ? stored : stored.filter(o => o.client_id === req.session.clientId);
       res.json(orders.map(o => ({
         order_id: o.id, truv_order_id: o.truv_order_id, user_id: o.user_id, demo_id: o.demo_id,
         status: o.status, share_url: o.share_url, created_at: o.created_at,
@@ -80,7 +82,7 @@ export default function ordersRoutes({ truv, db, apiLogger }) {
 
       // Persist the order in SQLite and log the API call
       const userId = truvData.user_id;
-      db.createOrder({ orderId, truvOrderId: truvData.id, userId, demoId: data.demo_id || 'default', bridgeToken: truvData.bridge_token, shareUrl: truvData.share_url, status: truvData.status || 'created', rawResponse: truvData });
+      db.createOrder({ orderId, truvOrderId: truvData.id, userId, demoId: data.demo_id || 'default', bridgeToken: truvData.bridge_token, shareUrl: truvData.share_url, status: truvData.status || 'created', rawResponse: truvData, clientId: req.session?.clientId });
       // Record ownership so this session can poll the user's webhooks/logs.
       db.recordSessionUser(req.session?.id, userId);
       db.updateOrder(orderId, { product_type: data.products ? data.products.join(',') : pt });
