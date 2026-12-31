@@ -84,7 +84,7 @@ export default function ordersRoutes({ truv, db, apiLogger, localMode = false })
       const userId = truvData.user_id;
       db.createOrder({ orderId, truvOrderId: truvData.id, userId, demoId: data.demo_id || 'default', bridgeToken: truvData.bridge_token, shareUrl: truvData.share_url, status: truvData.status || 'created', rawResponse: truvData, clientId: req.session?.clientId });
       // Record ownership so this session can poll the user's webhooks/logs.
-      db.recordSessionUser(req.session?.id, userId);
+      db.recordSessionUser(req.session?.id, userId, req.session?.clientId);
       db.updateOrder(orderId, { product_type: data.products ? data.products.join(',') : pt });
       apiLogger.logApiCall({ userId, method: 'POST', endpoint: '/v1/orders/', requestBody: result.requestBody, responseBody: truvData, statusCode: result.statusCode, durationMs: result.durationMs });
 

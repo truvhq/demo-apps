@@ -119,6 +119,7 @@ export function initDb() {
   try { conn.exec('ALTER TABLE document_collections ADD COLUMN user_id TEXT'); } catch {}
   try { conn.exec('ALTER TABLE orders ADD COLUMN client_id TEXT'); } catch {}
   try { conn.exec('ALTER TABLE document_collections ADD COLUMN client_id TEXT'); } catch {}
+  try { conn.exec('ALTER TABLE session_users ADD COLUMN client_id TEXT'); } catch {}
 }
 
 // Generates a short random ID for local records (not sent to Truv)
@@ -218,9 +219,18 @@ export function getWebhookEventsByUserId(userId) {
 // Records that a session minted/owns a Truv user_id so the per-user polling
 // endpoints can authorize reads. No-op if either id is missing (e.g. local mode
 // has no session). Idempotent.
-export function recordSessionUser(sessionId, userId) {
+export function recordSessionUser(sessionId, userId, clientId) {
   if (!sessionId || !userId) return;
-  getDb().prepare('INSERT OR IGNORE INTO session_users (session_id, user_id) VALUES (?, ?)').run(sessionId, userId);
+  getDb().prepare('INSERT OR IGNORE INTO session_users (session_id, user_id, client_id) VALUES (?, ?, ?)').run(sessionId, userId, clientId || null);
+}
+
+// True if a Truv account other than clientId already holds data for this user_id.
+export function userBelongsToOtherAccount(userId, clientId) {
+  return !!getDb().prepare(`
+    SELECT 1 FROM session_users WHERE user_id = @userId AND client_id != @clientId
+    UNION ALL SELECT 1 FROM orders WHERE user_id = @userId AND client_id != @clientId
+    UNION ALL SELECT 1 FROM document_collections WHERE user_id = @userId AND client_id != @clientId
+  `).get({ userId, clientId });
 }
 
 // True if the given session owns the given user_id.
